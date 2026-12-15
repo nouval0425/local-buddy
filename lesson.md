@@ -27,3 +27,13 @@
 - Uji motif tunggal dan lorong gedung sebagai contoh negatif. Kain bermotif berulang dan interior generik saja belum mencakup dua jenis kekeliruan tersebut.
 - Saat mengubah pilihan teks pembanding CLIP, periksa lagi skor tiap kelas. Penambahan pembanding motif menurunkan skor satu foto aktivitas asli dari 0,847 menjadi 0,771. Simpan versi teks dan ambang bersama hasil. Foto yang dipakai untuk memilih keduanya menjadi contoh pengembangan.
 - Uji jalur glosarium dan model terjemahan dengan masukan berbeda agar keberhasilan satu frasa pendek tidak menutupi kegagalan inferensi. Periksa juga isi MP3 melalui URL dari respons prediksi, termasuk durasi dan keberadaan sinyal audio.
+## Developer A
+- Bedakan fixture penolakan (HTTP sukses dengan ID null) dari kegagalan layanan.
+- Ekspor Stitch menggunakan URL yang sama untuk beberapa gambar dan Base64 untuk Talk. Pisahkan biner dan deduplikasi URL.
+- Tautan detail kedua kartu di HTML sama. Gunakan ID katalog terpisah untuk QR, navigasi dan konteks Talk.
+- Simpan transkrip error process untuk retry lewat translate. Hentikan track juga bila izin baru diberikan setelah navigasi.
+- HTTP 200 dan ekstensi .png tidak membuktikan format gambar. Periksa decoding dan naturalWidth sebelum menyatakan aset tersedia.
+- Uji izin ditolak secara terpisah dari perangkat media virtual. Timer browser bisa tertunda saat tab dibekukan, jadi cek durasi audio di decoder pada perangkat sasaran.
+- Status proses HTTP 200 tidak menunjukkan kesiapan model. Periksa vision, transcription dan kedua arah terjemahan secara terpisah agar input ketik tetap tersedia bila hanya transkripsi yang gagal.
+- Injeksi Service lewat create_app mempertahankan jalur HTTP dan decoder nyata tanpa mengubah backend. Catat durasi dari jumlah sampel hasil decoding dibagi SAMPLE_RATE, terpisah dari timer UI.
+- Pisahkan terminal dev dengan NEXT_PUBLIC_API_URL dari terminal build simulasi. Next memasukkan nilai publik saat kompilasi sehingga mengganti variabel saat start saja tidak mengubah mode.
