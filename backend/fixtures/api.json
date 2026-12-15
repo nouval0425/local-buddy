@@ -1,0 +1,30 @@
+{
+  "health": {"status": "ok"},
+  "vision_accept": {
+    "accepted": true, "label": "lawang_sewu", "culture_id": "lawang-sewu",
+    "rejection_reason": null, "confidence": 0.9, "inference_ms": 12.5, "model_version": "fixture-only"
+  },
+  "vision_reject": {
+    "accepted": false, "label": "batik_canting_activity", "culture_id": null,
+    "rejection_reason": "below_threshold", "confidence": 0.65, "inference_ms": 12.5, "model_version": "fixture-only"
+  },
+  "process_en": {
+    "transcript": "Good morning.", "translated_text": "Selamat pagi.", "source_language": "en",
+    "target_language": "id", "transcription_ms": 310.0, "translation_ms": 250.0, "total_processing_ms": 580.0
+  },
+  "process_id": {
+    "transcript": "Selamat pagi.", "translated_text": "Good morning.", "source_language": "id",
+    "target_language": "en", "transcription_ms": 310.0, "translation_ms": 250.0, "total_processing_ms": 580.0
+  },
+  "invalid_media": {
+    "status": 422,
+    "body": {"error": {"code": "invalid_media", "message": "Choose a supported photo and try again."}}
+  },
+  "translation_failure": {
+    "status": 503,
+    "body": {"error": {
+      "code": "model_failure", "message": "The model is currently unavailable.", "transcript": "Good morning.",
+      "source_language": "en", "target_language": "id", "transcription_ms": 310.0
+    }}
+  }
+}

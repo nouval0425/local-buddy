@@ -1,0 +1,195 @@
+import json
+import tempfile
+import unittest
+import wave
+from io import BytesIO
+from pathlib import Path
+from threading import Event
+from time import sleep
+from unittest.mock import patch
+
+import numpy as np
+from fastapi.testclient import TestClient
+from PIL import Image
+from starlette.datastructures import UploadFile
+
+from .main import BODY_LIMITS, RequestLimits, create_app
+from .models import SERVICE_NAMES, Service
+from .vision import classify
+
+FIXTURES = json.loads(Path(__file__).with_name("fixtures").joinpath("api.json").read_text(encoding="utf-8"))
+
+
+def photo(kind="JPEG", size=(40, 60)):
+    output = BytesIO()
+    Image.new("RGB", size).save(output, format=kind)
+    return output.getvalue()
+
+
+def wav(samples=16_000):
+    output = BytesIO()
+    with wave.open(output, "wb") as recording:
+        recording.setparams((1, 2, 16_000, 0, "NONE", "not compressed"))
+        recording.writeframes(b"\x14\x00" * samples)
+    return output.getvalue()
+
+
+class ContractTests(unittest.TestCase):
+    def setUp(self):
+        self.scores = (0.9, 0.05, 0.05)
+        self.services = {
+            "vision": Service("ready", "fixture-only", lambda _: classify(self.scores, 0.8)),
+            "transcription": Service("ready", "fixture-only", self.transcribe),
+            "translate_en_id": Service("ready", "fixture-only", lambda _: "Selamat pagi."),
+            "translate_id_en": Service("ready", "fixture-only", lambda _: "Good morning."),
+        }
+        self.client = self.enterContext(TestClient(create_app(services=self.services)))
+
+    def transcribe(self, samples, language):
+        self.assertEqual(samples.dtype, np.float32)
+        return FIXTURES[f"process_{language}"]["transcript"]
+
+    def post_photo(self, payload):
+        return self.client.post("/api/v1/vision/predict", files={"image": ("sample.jpg", payload)})
+
+    def talk(self, language="en", payload=None, path="process"):
+        return self.client.post(f"/api/v1/talk/{path}", files={"audio": ("sample.wav", wav() if payload is None else payload)},
+                                data={"source_language": language})
+
+    def assert_fixture(self, actual, example):
+        self.assertEqual(actual.keys(), example.keys())
+        for key, value in example.items():
+            if key.endswith("_ms"):
+                self.assertGreaterEqual(actual[key], 0)
+            else:
+                self.assertEqual(actual[key], value)
+
+    def test_health_status_and_visual_outcomes(self):
+        self.assertEqual(self.client.get("/health").json(), FIXTURES["health"])
+        services = self.client.get("/api/v1/status").json()["services"]
+        self.assertEqual(set(services), set(SERVICE_NAMES))
+        self.assertTrue(all(service["state"] == "ready" for service in services.values()))
+        for kind in ("JPEG", "PNG", "WEBP"):
+            self.assert_fixture(self.post_photo(photo(kind)).json(), FIXTURES["vision_accept"])
+        self.scores = (0.20, 0.65, 0.15)
+        self.assert_fixture(self.post_photo(photo()).json(), FIXTURES["vision_reject"])
+        self.scores = (0.05, 0.80, 0.15)
+        self.assertEqual(self.post_photo(photo()).json()["culture_id"], "batik-making")
+        self.scores = (0.05, 0.10, 0.85)
+        self.assertEqual(self.post_photo(photo()).json()["rejection_reason"], "unknown")
+
+    def test_validation_and_request_limits(self):
+        fixture = FIXTURES["invalid_media"]
+        response = self.post_photo(b"fake image")
+        self.assertEqual((response.status_code, response.json()), (fixture["status"], fixture["body"]))
+        self.assertEqual(self.post_photo(photo("BMP")).status_code, 422)
+        self.assertEqual(self.post_photo(photo(size=(1, 50))).status_code, 422)
+        self.assertEqual(self.talk(payload=b"").json()["error"]["code"], "invalid_media")
+        self.assertEqual(self.talk(payload=wav(240_000)).status_code, 200)
+        self.assertEqual(self.talk(payload=wav(240_001)).json()["error"]["code"], "audio_too_long")
+        self.assertEqual(self.talk("fr").json()["error"]["code"], "unsupported_language")
+        path = "/api/v1/talk/translate"
+        response = self.client.post(path, content=iter([b"x" * BODY_LIMITS[path], b"x"]))
+        self.assertEqual(response.json()["error"]["code"], "upload_too_large")
+        response = self.client.post(path, json={"source_language": "en", "text": "  "})
+        self.assertEqual(response.json()["error"]["code"], "invalid_text")
+        response = self.client.post(path, json={"source_language": ["secret"], "text": "secret"})
+        self.assertNotIn("secret", response.text)
+        self.assertIn("no-store", response.headers["cache-control"])
+
+    def test_both_directions_and_partial_failure(self):
+        for source in ("en", "id"):
+            response = self.talk(source)
+            self.assertEqual(response.status_code, 200)
+            self.assert_fixture(response.json(), FIXTURES[f"process_{source}"])
+            transcript = self.talk(source, path="transcribe").json()
+            translated = self.client.post("/api/v1/talk/translate",
+                                          json={"source_language": source, "text": transcript["transcript"]})
+            self.assertEqual(translated.json()["translated_text"], response.json()["translated_text"])
+        self.services["translate_en_id"].state = "failed"
+        response = self.talk()
+        fixture = FIXTURES["translation_failure"]
+        self.assertEqual(response.status_code, fixture["status"])
+        self.assert_fixture(response.json()["error"], fixture["body"]["error"])
+        self.services["transcription"].infer = lambda *_: ""
+        self.assertEqual(self.talk().json()["error"]["code"], "no_speech")
+
+    def test_http_cors_and_close_after_failed_decode(self):
+        for origin, allowed in (("http://localhost:3000", True), ("https://other.example", False)):
+            result = self.client.options("/api/v1/talk/process", headers={
+                "Origin": origin, "Access-Control-Request-Method": "POST",
+            })
+            self.assertEqual("access-control-allow-origin" in result.headers, allowed)
+        closed = []
+        original_close = UploadFile.close
+
+        async def close(upload):
+            await original_close(upload)
+            closed.append(upload.file)
+
+        with patch.object(UploadFile, "close", close):
+            self.assertEqual(self.post_photo(b"x" * 1_200_000).status_code, 422)
+        self.assertTrue(closed)
+        self.assertTrue(all(file.closed for file in closed))
+
+    def test_timeout_retains_worker_capacity(self):
+        release = Event()
+        started = Event()
+        finished = Event()
+
+        def slow(_):
+            started.set()
+            release.wait(5)
+            finished.set()
+            return "Recovered"
+
+        self.services["translate_en_id"].infer = slow
+        with TestClient(create_app(services=self.services, inference_seconds=0.1)) as client:
+            path = "/api/v1/talk/translate"
+            message = {"source_language": "en", "text": "test"}
+            try:
+                self.assertEqual(client.post(path, json=message).status_code, 504)
+                self.assertTrue(started.is_set())
+                response = client.post(path, json=message)
+                self.assertEqual(response.json()["error"]["code"], "busy")
+                self.assertEqual(response.headers["retry-after"], "1")
+            finally:
+                release.set()
+            self.assertTrue(finished.wait(2))
+            for _ in range(20):
+                response = client.post(path, json=message)
+                if response.status_code == 200:
+                    break
+                sleep(0.01)
+            self.assertEqual(response.json()["translated_text"], "Recovered")
+
+    def test_missing_and_failed_models_report_readiness(self):
+        with tempfile.TemporaryDirectory() as local:
+            root = Path(local)
+            (root / "vision").mkdir()
+            with TestClient(create_app(model_root=root)) as client:
+                for _ in range(20):
+                    states = client.get("/api/v1/status").json()["services"]
+                    if states["vision"]["state"] == "failed":
+                        break
+                    sleep(0.01)
+                self.assertEqual(states["vision"]["state"], "failed")
+                self.assertEqual(states["transcription"]["state"], "unconfigured")
+                response = client.post("/api/v1/talk/translate", json={"source_language": "id", "text": "test"})
+                self.assertEqual(response.json()["error"]["code"], "model_unavailable")
+
+
+class DisconnectTests(unittest.IsolatedAsyncioTestCase):
+    async def test_disconnect_during_upload_releases_admission(self):
+        async def unexpected(*_):
+            self.fail("Disconnected uploads should exit before routing or responding.")
+
+        middleware = RequestLimits(unexpected)
+        messages = iter(({"type": "http.request", "body": b"partial", "more_body": True},
+                         {"type": "http.disconnect"}))
+
+        async def receive():
+            return next(messages)
+
+        await middleware({"type": "http", "method": "POST", "path": "/api/v1/talk/process"}, receive, unexpected)
+        self.assertFalse(middleware.active)

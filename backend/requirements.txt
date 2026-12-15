@@ -1,0 +1,7 @@
+fastapi>=0.135,<1
+uvicorn>=0.35,<1
+pydantic>=2.11,<3
+python-multipart>=0.0.22,<1
+Pillow>=12.2,<13
+numpy>=1.26,<3
+av>=14,<19
