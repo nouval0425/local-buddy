@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+[hidden] {
+  display: none !important;
+}
+body {
+  overflow-wrap: anywhere;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+a,
+button,
+input,
+summary,
+select {
+  min-height: 44px;
+  min-width: 44px;
+}
+button:disabled {
+  opacity: 0.6;
+}
+summary {
+  cursor: pointer;
+  padding-block: 10px;
+}
+nav[aria-label] {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.material-symbols-outlined {
+  flex-shrink: 0;
+  width: 1em;
+  overflow: hidden;
+  white-space: nowrap;
+}
+:focus-visible {
+  outline: 3px solid #b45c00;
+  outline-offset: 2px;
+}
+@layer components {
+  .action {
+    @apply inline-flex justify-center items-center gap-1 bg-light-secondary text-white rounded-md px-4 py-2 text-label-lg;
+  }
+  .panel {
+    @apply rounded-lg bg-white shadow-md p-4 grid gap-2 text-body-md;
+  }
+  .link {
+    @apply text-light-secondary underline font-bold inline-flex items-center;
+  }
+}
+@media (min-width: 768px) {
+  nav[aria-label] {
+    top: 16px;
+    bottom: auto;
+  }
+  body {
+    padding-top: 78px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@media (max-height: 570px) {
+  main section.sticky {
+    position: static;
+  }
+}

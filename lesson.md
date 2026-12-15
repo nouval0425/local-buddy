@@ -13,3 +13,14 @@
 - Ukur false acceptance hanya dari sampel berlabel `unknown`, dan laporkan pembilang serta penyebutnya. Kalibrasi ambang memakai validasi, lalu bekukan artefak serta inventaris sebelum membuka hasil test.
 - Periksa gambar langsung sebelum membekukan label. Satu foto berjudul kain batik ternyata memperlihatkan penggunaan canting. Satu foto kompleks Lawang Sewu lebih menonjolkan bangunan tambahan daripada fasad yang bisa dikenali, sehingga diganti untuk split test.
 - Sertakan bangunan kolonial dari kota yang sama dalam data negatif. Pada percobaan awal, bentuk dan warna Gereja Blenduk cukup mirip untuk memicu penerimaan salah sebagai Lawang Sewu. Pertahankan foto tantangan yang sudah dilihat sebagai data diagnosis dan kumpulkan foto baru untuk pengukuran akhir.
+
+## Developer A
+- Bedakan fixture penolakan (HTTP sukses dengan ID null) dari kegagalan layanan.
+- Ekspor Stitch menggunakan URL yang sama untuk beberapa gambar dan Base64 untuk Talk. Pisahkan biner dan deduplikasi URL.
+- Tautan detail kedua kartu di HTML sama. Gunakan ID katalog terpisah untuk QR, navigasi dan konteks Talk.
+- Simpan transkrip error process untuk retry lewat translate. Hentikan track juga bila izin baru diberikan setelah navigasi.
+- HTTP 200 dan ekstensi .png tidak membuktikan format gambar. Periksa decoding dan naturalWidth sebelum menyatakan aset tersedia.
+- Uji izin ditolak secara terpisah dari perangkat media virtual. Timer browser bisa tertunda saat tab dibekukan, jadi cek durasi audio di decoder pada perangkat sasaran.
+- Status proses HTTP 200 tidak menunjukkan kesiapan model. Periksa vision, transcription dan kedua arah terjemahan secara terpisah agar input ketik tetap tersedia bila hanya transkripsi yang gagal.
+- Injeksi Service lewat create_app mempertahankan jalur HTTP dan decoder nyata tanpa mengubah backend. Catat durasi dari jumlah sampel hasil decoding dibagi SAMPLE_RATE, terpisah dari timer UI.
+- Pisahkan terminal dev dengan NEXT_PUBLIC_API_URL dari terminal build simulasi. Next memasukkan nilai publik saat kompilasi sehingga mengganti variabel saat start saja tidak mengubah mode.

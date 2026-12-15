@@ -1,0 +1,240 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Lawang Sewu — Cultural Story</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D97707',
+        'success': '#2E6F40',
+        'error': '#BA1A1A',
+        'light-primary': '#16241F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2B3A34',
+        'light-on-primary-container': '#D5E6DE',
+        'light-secondary': '#904D00',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFEDE3',
+        'light-on-secondary-container': '#4D2600',
+        'light-tertiary': '#2F1D1A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDEA',
+        'light-on-tertiary-container': '#3F2C29',
+        'light-background': '#FAF9F7',
+        'light-on-background': '#1A1C1B',
+        'light-surface': '#FAF9F7',
+        'light-surface-dim': '#DBDAD8',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F1',
+        'light-surface-container': '#EFEEEC',
+        'light-surface-container-high': '#E9E8E6',
+        'light-surface-container-highest': '#E3E2E0',
+        'light-on-surface': '#1A1C1B',
+        'light-on-surface-variant': '#424845',
+        'light-outline': '#737875',
+        'light-outline-variant': '#C3C8C4',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '14px',
+        'md': '18px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'dock-clearance': '96px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Mulish"', 'sans-serif'],
+        'body': ['"Mulish"', 'sans-serif'],
+        'label': ['"Mulish"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '21px', fontWeight: '700' }],
+        'body-md': ['15px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700&amp;family=Playfair+Display:wght@600;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-secondary-container selection:text-light-on-secondary-container">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface relative flex flex-col pb-dock-clearance" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Detail Contextual Header (Keeps Shared Dock & Padding) -->
+    <header class="px-gutter-xl pt-section pb-gutter-lg flex items-center justify-between gap-gutter-md">
+      <a href="../explore/Explore.html" class="inline-flex items-center gap-gutter-xs min-h-[44px] pr-gutter-md text-light-primary font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg">Explore</span>
+      </a>
+      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Lawang Sewu</span>
+      <button id="bookmark-btn" type="button" aria-label="Save cultural story" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant shadow-[0_6px_16px_-4px_rgba(22,36,31,0.10)] active:scale-[0.95] transition-transform duration-press ease-press">
+        <span id="bookmark-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">bookmark</span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-gutter-xl flex flex-col gap-section">
+
+      <!-- 3D Showcase Frame -->
+      <section class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-[0_16px_36px_-10px_rgba(22,36,31,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col gap-gutter-md">
+        <div class="w-full h-56 rounded-lg overflow-hidden bg-light-surface-container-low">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCGkkyQ9qZD9p8AaNo-19AmIL6gsmcMsRiYjHTOvTnpSkyDtKq7owzq_BTGtFKQktvS71l-YmnxhC6zWJAQJGbu1tS5DZhRJ0TV06eigryn39mnze_6f8lCQ1K50AASCgdvWSNH2o1do2bv77o5OpvDlNYvV7t8m54cp_wqEmRTLDIFTC7QhnxCtG3oSc8jiqVWgKecLJue__9twDM133N_IJ-yIQCz8rVdGAtwb5qhbqaf2q4mnn-02g" alt="3D miniature of Lawang Sewu Semarang" class="w-full h-full object-cover">
+        </div>
+        <div class="px-gutter-xs flex items-center justify-between gap-gutter-sm">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+            Historic Landmark · Semarang
+          </span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">
+            Sample content
+          </span>
+        </div>
+      </section>
+
+      <!-- Editorial Headline & Audio Narration -->
+      <section class="flex flex-col gap-gutter-md">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface text-balance">A thousand doors, countless stories.</h1>
+
+        <button id="narrate-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl py-gutter-md rounded-md bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-label text-label-lg shadow-[0_8px_18px_-6px_rgba(22,36,31,0.10),inset_0_1px_0_rgba(255,255,255,0.9)] active:scale-[0.97] transition-transform duration-press ease-press">
+          <span id="narrate-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">play_circle</span>
+          <span id="narrate-label" data-design-text-token="label-lg">Listen to story</span>
+        </button>
+      </section>
+
+      <!-- Story & Cultural Meaning -->
+      <section class="flex flex-col gap-gutter-md">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface-container-lowest p-gutter-xl shadow-[0_12px_28px_-8px_rgba(22,36,31,0.10),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col gap-gutter-sm">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Story</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            Lawang Sewu is a historic landmark in Semarang known for its distinctive doors, arched colonnades, and railway heritage.
+          </p>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface-container-lowest p-gutter-xl shadow-[0_12px_28px_-8px_rgba(22,36,31,0.10),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col gap-gutter-sm">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Cultural Meaning &amp; Etiquette</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            Respect the heritage site and local guides, ask before photographing people, and follow posted preservation signage.
+          </p>
+        </article>
+      </section>
+
+      <!-- Useful Phrase Card -->
+      <section>
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-xl bg-light-surface-container-lowest p-gutter-xl shadow-[0_14px_32px_-8px_rgba(22,36,31,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col gap-gutter-md">
+          <header class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-secondary">Useful Phrase</span>
+            <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">May I take a photo?</h3>
+          </header>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            Bolehkah saya mengambil foto?
+          </p>
+          <footer>
+            <button id="phrase-btn" type="button" class="inline-flex items-center gap-gutter-xs text-light-primary font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">volume_up</span>
+              <span id="phrase-label" data-design-text-token="label-lg">Play pronunciation</span>
+            </button>
+          </footer>
+        </article>
+      </section>
+
+      <!-- Start Conversation CTA -->
+      <section>
+        <a href="../talk/Talk.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_10px_22px_-6px_rgba(22,36,31,0.38),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.97] transition-transform duration-press ease-press">
+          <span data-design-text-token="label-lg">Start a conversation</span>
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+        </a>
+      </section>
+
+    </main>
+
+    <!-- Floating 3D Bottom Navigation Dock (Shared Shell) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[358px] z-40 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant/60 p-gutter-xs shadow-[0_16px_36px_-6px_rgba(22,36,31,0.18),inset_0_1px_0_rgba(255,255,255,0.95)] grid grid-cols-3 gap-gutter-xs">
+      <a href="../home/Home.html" class="flex items-center justify-center gap-gutter-xs min-h-[48px] rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../explore/Explore.html" aria-current="page" class="flex items-center justify-center gap-gutter-xs min-h-[48px] rounded-full bg-light-primary text-light-on-primary shadow-[0_6px_14px_-4px_rgba(22,36,31,0.35)]">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">explore</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Explore</span>
+      </a>
+      <a href="../talk/Talk.html" class="flex items-center justify-center gap-gutter-xs min-h-[48px] rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">forum</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Talk</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    let playing = false;
+    document.getElementById('narrate-btn').addEventListener('click', () => {
+      playing = !playing;
+      document.getElementById('narrate-icon').textContent = playing ? 'pause_circle' : 'play_circle';
+      document.getElementById('narrate-label').textContent = playing ? 'Playing preview...' : 'Listen to story';
+    });
+
+    let saved = false;
+    document.getElementById('bookmark-btn').addEventListener('click', () => {
+      saved = !saved;
+      document.getElementById('bookmark-icon').style.fontVariationSettings = saved ? "'FILL' 1" : "'FILL' 0";
+    });
+
+    document.getElementById('phrase-btn').addEventListener('click', () => {
+      const label = document.getElementById('phrase-label');
+      label.textContent = 'Bolehkah saya mengambil foto?';
+      setTimeout(() => { label.textContent = 'Play pronunciation'; }, 2400);
+    });
+  </script>
+
+
+</body></html>
