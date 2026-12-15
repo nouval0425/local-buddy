@@ -12,7 +12,7 @@ $python = '.\.venv\Scripts\python.exe'
 
 ## Inferensi lokal
 
-Untuk uji model CPU di Windows, pasang varian PyTorch CPU dulu, kemudian dependensi lainnya. Tiga model audio diunduh sekali pada revisi yang tercatat. Backend membaca bobot dari disk selama startup. Foto, suara dan teks pengguna diproses lokal.
+Untuk uji model CPU di Windows, pasang varian PyTorch CPU dulu, kemudian dependensi lainnya. Unduh model sekali sebelum menjalankan Uvicorn. Backend membaca bobot dari disk selama startup. Foto, suara dan teks pengguna diproses lokal.
 
 ```powershell
 & $python -m pip install 'torch==2.15.0+cpu' --index-url https://download.pytorch.org/whl/cpu
@@ -20,13 +20,25 @@ Untuk uji model CPU di Windows, pasang varian PyTorch CPU dulu, kemudian depende
 & $python -m backend.fetch_models all
 ```
 
-Lokasi model default adalah `.local/models/`. Ubah dengan `LOCAL_BUDDY_MODEL_ROOT` saat perlu menguji artefak secara terpisah. Salin hanya artefak visi hasil pelatihan yang dipilih ke subdirektori `vision/`, beserta `model.json`. Model Whisper memakai CPU INT8. Model terjemahan dimuat terpisah sesuai bahasa sumber.
+Lokasi model default adalah `.local/models/`. Jika ketiga model Talk sudah terpasang, jalankan `& $python -m backend.fetch_models vision` untuk menambahkan CLIP (sekitar 605 MB). Perintah `all` melewati visi jika sudah ada `vision/vision.keras`. Untuk menguji MobileNetV2 secara terpisah, arahkan `LOCAL_BUDDY_MODEL_ROOT` ke direktori lain berisi `vision/vision.keras`, `vision/model.json` dan model Talk. Tunggu sampai layanan yang dibutuhkan berstatus `ready`.
 
+- [CLIP ViT-B/32](https://huggingface.co/openai/clip-vit-base-patch32/tree/3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268)
 - [Whisper Base Multilingual, MIT](https://huggingface.co/Systran/faster-whisper-base/tree/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66)
 - [OPUS-MT EN → ID, Apache 2.0](https://huggingface.co/Helsinki-NLP/opus-mt-en-id/tree/6e4c52d61a6b16fe3509b0267cbfec65011b860b)
 - [OPUS-MT ID → EN, Apache 2.0](https://huggingface.co/Helsinki-NLP/opus-mt-id-en/tree/9a7f1b0d0dfe0a92ba691030b01d6f23f966e7ec)
 
 ## Kontrak integrasi
+
+Untuk demo dengan data terbatas, CLIP membandingkan foto dengan deskripsi eksterior Lawang Sewu, aktivitas memakai canting pada kain, dan contoh di luar cakupan. Versi `local-buddy-v1` menjumlahkan skor per kelas dengan ambang 0,93 untuk Lawang Sewu dan 0,75 untuk aktivitas canting. Skor bergantung pada pilihan deskripsi dan belum terkalibrasi untuk foto lapangan. Foto tim dipakai untuk pengujian, pemilihan deskripsi pembanding dan penyesuaian ambang. Bobot CLIP tetap.
+
+`POST /api/v1/vision/predict` menerima unggahan `image`. Selain field kontrak utama, prediksi yang diterima memuat `description` dalam bahasa Inggris, `content_status` bernilai `Sample content` dan `audio_url` relatif terhadap origin backend. Ketiganya bernilai `null` jika foto ditolak. Ambil MP3 dengan GET pada URL yang dikembalikan.
+
+| ID | MP3 narasi | Rujukan deskripsi |
+| --- | --- | --- |
+| `lawang-sewu` | `/api/v1/narration/lawang-sewu.mp3` | [Dinas Pariwisata Jawa Tengah](https://visitjawatengah.jatengprov.go.id/en/article/lawang-sewu-and-its-history/) |
+| `batik-making` | `/api/v1/narration/batik-making.mp3` | [UNESCO](https://ich.unesco.org/en/RL/indonesian-batik-00170) dan [Indonesia Travel](https://www.indonesia.travel/id/en/travel-ideas/culture/discover-6-types-of-traditional-indonesian-fabrics-with-rich-cultural-heritage) |
+
+Narasi contoh memakai Microsoft Zira Desktop dengan penyesuaian fonetik nama lokal. Periksa pengucapan, isi, dan izin distribusi sebelum publikasi. Talk memakai Whisper CPU INT8 dan OPUS-MT. Nama bahasa yang berdiri sendiri mengikuti glosarium. Untuk masukan Indonesia, backend memperjelas kata membatik dan menandai nama Lawang Sewu sebelum menerjemahkan. Transkrip asli tetap utuh.
 
 Lihat [kontrak utama](../BACKEND_STRUCTURE.md) untuk jalur dan field. Backend mengembalikan `{"error":{"code":"…","message":"…"}}` saat permintaan gagal. Untuk `/talk/process`, kegagalan terjemahan setelah transkripsi juga mengembalikan `transcript`, `source_language`, `target_language`, dan `transcription_ms` di objek `error` agar klien bisa mencoba lagi lewat `/talk/translate`.
 
