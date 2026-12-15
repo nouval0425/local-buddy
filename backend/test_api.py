@@ -8,6 +8,7 @@ from threading import Event
 from time import sleep
 from unittest.mock import patch
 
+import av
 import numpy as np
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -15,7 +16,7 @@ from starlette.datastructures import UploadFile
 
 from .main import BODY_LIMITS, RequestLimits, create_app
 from .models import SERVICE_NAMES, Service
-from .vision import classify
+from .vision import CLASSES, CLIP_PROMPTS, classify, classify_clip
 
 FIXTURES = json.loads(Path(__file__).with_name("fixtures").joinpath("api.json").read_text(encoding="utf-8"))
 
@@ -76,7 +77,39 @@ class ContractTests(unittest.TestCase):
         self.scores = (0.05, 0.80, 0.15)
         self.assertEqual(self.post_photo(photo()).json()["culture_id"], "batik-making")
         self.scores = (0.05, 0.10, 0.85)
-        self.assertEqual(self.post_photo(photo()).json()["rejection_reason"], "unknown")
+        rejected = self.post_photo(photo()).json()
+        self.assertEqual(rejected["rejection_reason"], "unknown")
+        self.assertIsNone(rejected["description"])
+        self.assertIsNone(rejected["audio_url"])
+
+    def test_photo_narration(self):
+        for scores, subject, term in (
+            ((0.9, 0.05, 0.05), "lawang-sewu", "Lawang Sewu"),
+            ((0.05, 0.9, 0.05), "batik-making", "canting"),
+        ):
+            self.scores = scores
+            result = self.post_photo(photo()).json()
+            self.assertIn(term, result["description"])
+            self.assertEqual(result["audio_url"], f"/api/v1/narration/{subject}.mp3")
+            audio = self.client.get(result["audio_url"])
+            self.assertEqual(audio.headers["content-type"], "audio/mpeg")
+            with av.open(BytesIO(audio.content)) as mp3:
+                self.assertTrue(any(np.any(frame.to_ndarray()) for frame in mp3.decode(audio=0)))
+        self.assertEqual(self.client.get("/api/v1/narration/unknown.mp3").status_code, 404)
+
+    def test_clip_groups_prompt_probabilities_before_threshold(self):
+        for totals, expected in (
+            ((0.95, 0.03, 0.02), "lawang-sewu"),
+            ((0.05, 0.77, 0.18), "batik-making"),
+            ((0.05, 0.05, 0.90), None),
+            ((0.91, 0.05, 0.04), None),
+            ((0.05, 0.70, 0.25), None),
+        ):
+            probabilities = np.concatenate([
+                np.full(len(CLIP_PROMPTS[label]), total / len(CLIP_PROMPTS[label]))
+                for label, total in zip(CLASSES, totals)
+            ])
+            self.assertEqual(classify_clip(probabilities)["culture_id"], expected)
 
     def test_validation_and_request_limits(self):
         fixture = FIXTURES["invalid_media"]
@@ -113,6 +146,17 @@ class ContractTests(unittest.TestCase):
         self.assert_fixture(response.json()["error"], fixture["body"]["error"])
         self.services["transcription"].infer = lambda *_: ""
         self.assertEqual(self.talk().json()["error"]["code"], "no_speech")
+
+    def test_translation_preserves_terms_and_original_transcript(self):
+        self.services["transcription"].infer = lambda *_: "Bahasa Indonesia."
+        result = self.talk("id").json()
+        self.assertEqual(result["transcript"], "Bahasa Indonesia.")
+        self.assertEqual(result["translated_text"], "Indonesian.")
+        self.services["translate_id_en"].infer = lambda text: text
+        response = self.client.post("/api/v1/talk/translate", json={
+            "source_language": "id", "text": "Belajar membatik di Lawang Sewu?",
+        })
+        self.assertEqual(response.json()["translated_text"], 'Belajar membuat batik di "Lawang Sewu"?')
 
     def test_http_cors_and_close_after_failed_decode(self):
         for origin, allowed in (("http://localhost:3000", True), ("https://other.example", False)):

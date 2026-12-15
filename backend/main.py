@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from time import perf_counter
@@ -9,7 +10,7 @@ from typing import Annotated
 import av
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from PIL import Image
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
@@ -32,6 +33,20 @@ BODY_LIMITS = {
 UPLOAD_SECONDS = 15
 INFERENCE_SECONDS = 10
 TARGET = {"en": "id", "id": "en"}
+LANGUAGE_NAMES = {
+    "id": {"bahasa indonesia": "Indonesian", "bahasa inggris": "English"},
+    "en": {"indonesian": "Bahasa Indonesia", "english": "Bahasa Inggris"},
+}
+DESCRIPTIONS = {
+    "lawang-sewu": (
+        "Lawang Sewu once housed a railway company's headquarters in Semarang. "
+        "Locals gave the building its Javanese name, meaning a thousand doors, because of its many doorways."
+    ),
+    "batik-making": (
+        "To make batik by hand, an artisan uses a canting to draw lines of hot wax on cloth. "
+        "When the artisan dips the cloth in dye, the wax keeps the dye out of those lines."
+    ),
+}
 
 
 class APIError(Exception):
@@ -231,7 +246,17 @@ def create_app(model_root: Path = MODEL_ROOT, services: dict[str, Service] | Non
         def work(service):
             start = perf_counter()
             try:
-                result = ready(service)(text)
+                infer = ready(service)
+                term = text.rstrip(".!?")
+                result = LANGUAGE_NAMES[source].get(term.casefold())
+                if result:
+                    result += text[len(term):]
+                elif source == "id":
+                    prepared = re.sub(r"\bmembatik\b", "membuat batik", text, flags=re.I)
+                    prepared = re.sub(r'(?<!")\bLawang Sewu\b(?!")', '"Lawang Sewu"', prepared, flags=re.I)
+                    result = infer(prepared)
+                else:
+                    result = infer(text)
             except InputTooLong:
                 raise APIError(422, "invalid_text", "Shorten the message and try again.") from None
             if not result:
@@ -271,6 +296,13 @@ def create_app(model_root: Path = MODEL_ROOT, services: dict[str, Service] | Non
             for name, service in services.items()
         }}, headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/v1/narration/{culture_id}.mp3", response_class=FileResponse)
+    async def narration(culture_id: str):
+        if culture_id not in DESCRIPTIONS:
+            raise APIError(404, "unknown_culture", "No narration is available for this subject.")
+        path = Path(__file__).with_name("narration") / f"{culture_id}.mp3"
+        return FileResponse(path, media_type="audio/mpeg")
+
     @app.post("/api/v1/vision/predict")
     async def predict(image: Annotated[UploadFile, File()]):
         data = await media_bytes(image, MAX_IMAGE_BYTES)
@@ -282,7 +314,13 @@ def create_app(model_root: Path = MODEL_ROOT, services: dict[str, Service] | Non
                 raise APIError(422, "invalid_media", "Choose a supported photo and try again.") from None
             start = perf_counter()
             prediction = ready(service)(pixels)
-            return {**prediction, "inference_ms": elapsed(start), "model_version": service.model_version}
+            culture_id = prediction["culture_id"]
+            return {
+                **prediction, "inference_ms": elapsed(start), "model_version": service.model_version,
+                "description": DESCRIPTIONS.get(culture_id),
+                "audio_url": str(app.url_path_for("narration", culture_id=culture_id)) if culture_id else None,
+                "content_status": "Sample content" if culture_id else None,
+            }
 
         return await run_inference("vision", work)
 

@@ -1,4 +1,5 @@
 .local/
+/DATASET/
 .venv/
 __pycache__/
 .pytest_cache/

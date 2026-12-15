@@ -2,10 +2,13 @@
   "health": {"status": "ok"},
   "vision_accept": {
     "accepted": true, "label": "lawang_sewu", "culture_id": "lawang-sewu",
+    "description": "Lawang Sewu once housed a railway company's headquarters in Semarang. Locals gave the building its Javanese name, meaning a thousand doors, because of its many doorways.",
+    "audio_url": "/api/v1/narration/lawang-sewu.mp3", "content_status": "Sample content",
     "rejection_reason": null, "confidence": 0.9, "inference_ms": 12.5, "model_version": "fixture-only"
   },
   "vision_reject": {
     "accepted": false, "label": "batik_canting_activity", "culture_id": null,
+    "description": null, "audio_url": null, "content_status": null,
     "rejection_reason": "below_threshold", "confidence": 0.65, "inference_ms": 12.5, "model_version": "fixture-only"
   },
   "process_en": {

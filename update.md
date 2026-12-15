@@ -33,6 +33,38 @@
 - Sebelas pengujian lulus. Cakupannya meliputi kontrak, dua arah bahasa, media rusak, batas durasi dan ukuran, transkrip saat terjemahan gagal, pembersihan unggahan, putus koneksi saat unggah, kapasitas saat timeout, isolasi split, dan metrik. Python berhasil mengompilasi kode backend dan ML, dan paket terpasang lolos pemeriksaan dependensi.
 - Milestone berikutnya memerlukan minimal 350 foto unik berlisensi dengan cakupan tiap kelas, penilaian terjemahan oleh penutur dwibahasa, integrasi alur Developer A, serta uji kamera, mikrofon, playback, dan pemulihan jaringan pada perangkat demo. Artefak awal dan endpoint HTTPS loopback untuk pengujian lokal sudah diverifikasi. Publikasi menunggu hasil evaluasi dan tinjauan lisensi.
 
+## 2026-12-15 · Inventaris dataset dari tim
+
+- Folder `DATASET/` berisi 67 file gambar. Folder asal Cantin Batik memuat 37 file dan folder asal Lawang Sewu memuat 30 file. Hitungan tersebut mengikuti folder asal dan belum memakai label hasil pemeriksaan foto.
+- Menambahkan `/DATASET/` ke `.gitignore` agar foto mentah tetap tersimpan lokal. Pemeriksaan dataset membaca file di tempatnya.
+
+## 2026-12-15 · Audit label dan kesiapan split
+
+- Seluruh 67 file bisa dibaca lewat prapemrosesan backend. Pemeriksaan SHA-256 isi file dan piksel menemukan nol duplikat persis di folder masuk. Pencocokan dengan arsip uji lama menemukan dua versi berukuran lebih kecil dari foto yang sudah dikenal. Satu di antaranya, `L18`, pernah dipakai untuk held-out dan dikeluarkan dari kandidat evaluasi akhir.
+- Tinjauan visual menghasilkan 14 kandidat `lawang_sewu`, 3 kandidat `batik_canting_activity`, dan 43 kandidat `unknown`. Tujuh file ditahan untuk peninjauan karena foto arsip evaluasi sebelumnya, subjek utama ambigu, kolase, atau watermark dengan asal dan izin yang belum terverifikasi. Motif dan kain jadi dari folder Cantin Batik diberi label sementara `unknown`.
+- Pratinjau split berbasis grup menghasilkan 42 train, 10 validation, dan 8 test. Kelas aktivitas canting terbagi 2/1/0, sehingga test belum mencakup ketiga kelas. Split pada manifest tetap kosong sampai grup, sumber, dan izin ditinjau.
+- Inventaris lengkap, manifest sementara, dan hitungan split tersimpan di `.local/dataset-audit/`. Satu dari 60 kandidat sudah cocok dengan sumber dan lisensi yang tercatat. Bukti asal, kreator, dan izin 59 kandidat lain belum terverifikasi. Dataset ini belum memenuhi baseline 350 foto asli unik, dan training belum dijalankan.
+
+## 2026-12-15 · Pemeriksaan backend bawaan
+
+- Tujuh tes kontrak backend lulus. Pada pengujian model asli di `.local/models`, empat permintaan Talk dari dua rekaman Ogg berhasil (HTTP 200). Whisper mengenali ketiga kata acuan. Dua permintaan per foto untuk `sewu-01.jpg` dan `batik-01.jpg` semuanya gagal dengan HTTP 503 `model_unavailable`. Status visi `unconfigured` karena folder model bawaan hanya memuat ketiga model suara dan terjemahan.
+
+## 2026-12-15 · Visi dan narasi di backend
+
+- Menambahkan unduhan dan pemuatan CLIP ViT-B/32 lokal tanpa melatih ulang model. Backend memverifikasi SHA-256 bobot dan tetap mendukung artefak MobileNetV2. Respons prediksi yang diterima memuat deskripsi, tautan MP3 dan status konten contoh. Dua rekaman suara sintetis menggunakan Microsoft Zira Desktop. Sembilan tes backend lulus.
+- Pengujian awal memakai ambang 0,80. Dua belas contoh lama (termasuk tiga foto tantangan) dipakai untuk pengembangan. Dari 60 kandidat tim, 14/14 eksterior dan 3/3 aktivitas canting dikenali. Model menerima 3/43 negatif secara keliru, yaitu motif B33 serta interior L17 dan L20. Ketujuh foto berstatus review tidak dihitung. Hasil awal menjadi data diagnosis untuk perbaikan.
+- Kedua rekaman WebM dan MP4 menghasilkan HTTP 200. Terjemahan “Welcome!” sesuai, tetapi OPUS-MT mengubah “Bahasa Indonesia” menjadi “English”. Pemeriksaan teks juga menemukan kesalahan pada nama Lawang Sewu dan kata membatik. Transkripsi otomatis atas MP3 narasi menandai pelafalan nama lokal yang perlu diperiksa.
+
+## 2026-12-15 · Penyesuaian visi dan Talk
+
+- Menambah contoh pembanding motif kain dan lorong. Pada ambang 0,80 hasilnya 59/60 kandidat tim dan 11/12 contoh pengembangan lama. Interior L20 masih diterima pada skor 0,906 dan foto aktivitas batik-01 ditolak pada 0,771. Versi `local-buddy-v1` memakai ambang demo 0,93 untuk eksterior dan 0,75 untuk aktivitas canting berdasarkan contoh yang sudah dilihat.
+- Menambahkan glosarium nama bahasa yang berdiri sendiri serta penyesuaian masukan OPUS-MT untuk Lawang Sewu dan membatik. Rekaman “Bahasa Indonesia” kini menghasilkan “Indonesian”. Empat uji teks memberi terjemahan yang sesuai untuk salam, lokasi Lawang Sewu, belajar membatik, dan harga tiket. MP3 dibuat ulang dengan penyesuaian fonetik. Panduan dan fixture API diperbarui.
+
+## 2026-12-15 · Verifikasi akhir backend lokal
+
+- Sepuluh tes `backend.test_api` lulus. Kompilasi backend dan `git diff --check` berhasil. TestClient dengan konfigurasi bawaan melaporkan empat layanan siap dalam 42,8 detik, peak RSS 2,11 GB. Talk memproses WebM EN → ID dalam 2,86 detik dan MP4 ID → EN dalam 2,45 detik. Uji ID → EN pada rekaman memakai glosarium dan uji kalimat terpisah memakai OPUS-MT.
+- Dari 60 kandidat tim, 14/14 eksterior Lawang Sewu dan 3/3 aktivitas canting mendapat deskripsi dan URL yang sesuai. Model menolak 43/43 foto negatif tanpa memberi narasi. Dua belas contoh lama juga sesuai. Hasil tersimpan di `.local/clip-api-results.json`. Ini uji regresi pada foto pengembangan dengan label sementara, bukan pengukuran independen. Tujuh foto berstatus review tetap di luar hitungan.
+- GET untuk kedua MP3 berhasil. Decoder membaca sinyal audio Lawang Sewu sepanjang 12,63 detik dan batik 12,55 detik. Penilaian pengucapan oleh penutur, izin publikasi, integrasi frontend, dan uji lapangan belum dilakukan. Salinan sementara CLIP di `.local/clip-demo/vision` masih ada karena kebijakan eksekusi memblokir pembersihan. Backend memakai `.local/models/vision`.
 ## Developer A — 2026-12-15
 - 1–4. Branch developer-a/frontend dari main. Inspeksi sembilan dokumen, backend/fixtures/api.json dan lima design/*/code.html. frontend kosong. Stitch mengganti Plus Jakarta dengan Mulish, menambah Spline Sans Mono dan mempertahankan Playfair Display. Ivory #FAF9F7, hijau #16241F dan cokelat #904D00 mengganti aksen terakota. Ilustrasi 3D menggantikan foto. Hak distribusi belum jelas. Berikutnya pasang stack dan salin aset.
 - 5–6. frontend/app, public, sources.json dan tailwind.config.cjs memakai token Stitch dan lima aset lokal. Ekstraksi berhasil. npm sandbox EACCES, instalasi ulang berizin berjalan. Berikutnya integrasi layar.

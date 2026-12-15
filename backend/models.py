@@ -7,7 +7,8 @@ from typing import Callable
 
 import numpy as np
 
-from .vision import CLASSES, PREPROCESSING, SHAPE, classify
+from .vision import (CLASSES, CLIP_PROMPTS, CLIP_REPO, CLIP_REVISION, CLIP_SHA256,
+                     PREPROCESSING, SHAPE, classify, classify_clip)
 
 LOGGER = logging.getLogger("local_buddy")
 SERVICE_NAMES = ("vision", "transcription", "translate_en_id", "translate_id_en")
@@ -21,7 +22,34 @@ class Service:
     infer: Callable | None = None
 
 
+def load_clip(directory: Path) -> Callable:
+    with (directory / "pytorch_model.bin").open("rb") as source:
+        if hashlib.file_digest(source, "sha256").hexdigest() != CLIP_SHA256:
+            raise ValueError("Unexpected CLIP checkpoint")
+    import torch
+    from transformers import CLIPModel, CLIPProcessor
+
+    torch.set_num_threads(4)
+    processor = CLIPProcessor.from_pretrained(directory, local_files_only=True, use_fast=False)
+    model = CLIPModel.from_pretrained(directory, local_files_only=True).eval()
+    prompts = [prompt for label in CLASSES for prompt in CLIP_PROMPTS[label]]
+    with torch.inference_mode():
+        text = model.get_text_features(**processor(text=prompts, padding=True, return_tensors="pt"))
+
+    @torch.inference_mode()
+    def predict(pixels: np.ndarray) -> dict:
+        inputs = processor(images=pixels.astype(np.uint8), return_tensors="pt")
+        image = model.get_image_features(**inputs)
+        logits = torch.nn.functional.cosine_similarity(image, text) * model.logit_scale.exp()
+        return classify_clip(logits.softmax(dim=0).numpy())
+
+    predict(np.zeros(SHAPE, dtype=np.float32))
+    return predict
+
+
 def load_vision(directory: Path, metadata: dict) -> Callable:
+    if metadata["version"] == f"{CLIP_REPO}@{CLIP_REVISION}":
+        return load_clip(directory)
     if metadata["classes"] != list(CLASSES) or metadata["preprocessing"] != PREPROCESSING:
         raise ValueError("Incompatible vision artifact")
     threshold = float(metadata["threshold"])
@@ -93,6 +121,8 @@ def preload(root: Path, services: dict[str, Service]) -> None:
                 raise ValueError("Missing model revision")
             if name == "vision":
                 infer = load_vision(directory, metadata)
+                if version == f"{CLIP_REPO}@{CLIP_REVISION}":
+                    version += "/local-buddy-v1"
             elif name == "transcription":
                 infer = load_transcription(directory)
             else:
