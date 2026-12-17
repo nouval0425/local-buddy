@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 export default function Scan() {
   const service = useReadiness("scan");
   const router = useRouter();
-  const gallery = useRef<HTMLInputElement>(null),
-    stream = useRef<MediaStream | null>(null),
+  const stream = useRef<MediaStream | null>(null),
     life = useRef(new AbortController());
   const [camera, setCamera] = useState<MediaStream | null>(null),
+    [cameraReady, setCameraReady] = useState(false),
     [file, setFile] = useState<File>(),
     [preview, setPreview] = useState(""),
     [message, setMessage] = useState(""),
@@ -41,22 +41,29 @@ export default function Scan() {
   );
   function choose(f?: File) {
     if (!f) return;
+    release();
     setMessage("");
     setFile(undefined);
     setPreview("");
-    if (
-      !f.size ||
-      f.size > 8 * 1024 * 1024 ||
-      !["image/jpeg", "image/png", "image/webp"].includes(f.type)
-    ) {
+    const supported = f.type
+      ? ["image/jpeg", "image/png", "image/webp"].includes(f.type)
+      : /\.(jpe?g|png|webp)$/i.test(f.name);
+    if (!f.size || f.size > 8 * 1024 * 1024 || !supported) {
       setMessage("Choose a JPEG, PNG or WebP photo up to 8 MB.");
       return;
     }
     const url = URL.createObjectURL(f);
     const image = new Image();
     image.onload = () => {
-      if (life.current.signal.aborted) URL.revokeObjectURL(url);
-      else {
+      const { naturalWidth: width, naturalHeight: height } = image;
+      if (life.current.signal.aborted) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      if (Math.min(width, height) < 16 || width * height > 25_000_000) {
+        URL.revokeObjectURL(url);
+        setMessage("Choose a photo at least 16 pixels on each side and up to 25 megapixels.");
+      } else {
         setFile(f);
         setPreview(url);
       }
@@ -72,6 +79,7 @@ export default function Scan() {
   }
   function release() {
     stream.current?.getTracks().forEach((t) => t.stop());
+    setCameraReady(false);
     setCamera(null);
   }
   async function open() {
@@ -91,9 +99,12 @@ export default function Scan() {
       setBusy(false);
     }
   }
+  function hasFrame(video: HTMLVideoElement) {
+    return video.readyState >= 2 && Math.min(video.videoWidth, video.videoHeight) >= 16;
+  }
   function capture() {
     const video = document.querySelector("video")!;
-    if (!video.videoWidth) {
+    if (!hasFrame(video)) {
       setMessage("Wait for the camera or choose from gallery.");
       return;
     }
@@ -101,12 +112,15 @@ export default function Scan() {
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext("2d")!.drawImage(video, 0, 0);
+    setBusy(true);
     release();
     canvas.toBlob(
-      (blob) =>
-        blob
-          ? choose(new File([blob], "photo.jpg", { type: "image/jpeg" }))
-          : setMessage("Try another photo."),
+      (blob) => {
+        if (life.current.signal.aborted) return;
+        setBusy(false);
+        if (blob) choose(new File([blob], "photo.jpg", { type: "image/jpeg" }));
+        else setMessage("Try another photo.");
+      },
       "image/jpeg",
       0.92,
     );
@@ -173,7 +187,19 @@ export default function Scan() {
 
         <section className="rounded-xl bg-light-primary p-gutter-lg shadow-[0_20px_40px_-12px_rgba(22,36,31,0.34),inset_0_1px_0_rgba(255,255,255,0.16)] flex flex-col gap-gutter-md">
           <div className="relative w-full h-64 rounded-lg overflow-hidden bg-light-primary-container">
-            {preview ? (
+            {camera ? (
+              <video
+                autoPlay
+                playsInline
+                muted
+                className="h-full w-full object-contain"
+                onLoadedData={(e) => setCameraReady(hasFrame(e.currentTarget))}
+                onResize={(e) => setCameraReady(hasFrame(e.currentTarget))}
+                ref={(el) => {
+                  if (el && el.srcObject !== camera) el.srcObject = camera;
+                }}
+              />
+            ) : preview ? (
               <img
                 alt="Selected photo"
                 src={preview}
@@ -211,16 +237,6 @@ export default function Scan() {
         </section>
 
         <section className="flex flex-col gap-gutter-md">
-          <input
-            ref={gallery}
-            hidden
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => {
-              choose(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
           {demo && (
             <label>
               Simulation only. Choose the result
@@ -238,15 +254,7 @@ export default function Scan() {
           )}
           {camera && (
             <>
-              <video
-                autoPlay
-                playsInline
-                muted
-                ref={(el) => {
-                  if (el) el.srcObject = camera;
-                }}
-              />
-              <button className="action" onClick={capture}>
+              <button className="action" disabled={!cameraReady} onClick={capture}>
                 Capture
               </button>
               <button onClick={release}>Cancel</button>
@@ -277,12 +285,19 @@ export default function Scan() {
             <span>{preview ? "Retake" : "Take photo"}</span>
           </button>
 
-          <button
-            disabled={busy || !!camera}
-            onClick={() => gallery.current?.click()}
-            type="button"
-            className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl py-gutter-md rounded-md bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-label text-label-lg shadow-[0_8px_18px_-6px_rgba(22,36,31,0.10),inset_0_1px_0_rgba(255,255,255,0.9)] active:scale-[0.97] transition-transform duration-press ease-press"
+          <label
+            className="relative focus-within:outline focus-within:outline-accent has-[:disabled]:opacity-60 w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl py-gutter-md rounded-md bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-label text-label-lg shadow-[0_8px_18px_-6px_rgba(22,36,31,0.10),inset_0_1px_0_rgba(255,255,255,0.9)] active:scale-[0.97] transition-transform duration-press ease-press"
           >
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              disabled={busy}
+              onChange={(e) => {
+                choose(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
             <span
               className="material-symbols-outlined text-[20px]"
               aria-hidden="true"
@@ -292,7 +307,7 @@ export default function Scan() {
             <span>
               {preview ? "Choose another photo" : "Choose from gallery"}
             </span>
-          </button>
+          </label>
         </section>
 
         <section className="rounded-lg bg-light-secondary-container p-gutter-lg flex items-start gap-gutter-md">

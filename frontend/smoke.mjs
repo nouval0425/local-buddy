@@ -72,7 +72,9 @@ try {
     if (r.method() === "POST") posts++;
   });
   await page.waitForLoadState("networkidle");
-  await page.locator("input[type=file]").setInputFiles("public/home1.png");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByLabel("Choose from gallery").tap();
+  await (await chooser).setFiles("public/home1.png");
   await button("Analyze Photo").waitFor();
   assert.equal(posts, 0);
   await button("Analyze Photo").click();

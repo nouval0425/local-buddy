@@ -27,13 +27,18 @@ export function useReadiness(page: "scan" | "talk") {
       ? ["vision"]
       : ["transcription", "translate_en_id", "translate_id_en"];
   const missing = keys.filter((k) => !ready(k));
+  const loading = missing.some((k) => services?.[k].state === "loading");
+  useEffect(() => {
+    if (!loading) return;
+    const timer = window.setTimeout(() => retry((n) => n + 1), 2000);
+    return () => window.clearTimeout(timer);
+  }, [loading, services]);
   const fixture = keys.some(
     (k) => services?.[k].model_version === "fixture-only",
   );
   function message() {
     if (services === undefined) return "Checking service availability…";
     if (!services) return "Cannot reach the service. Check your connection.";
-    const loading = missing.some((k) => services[k].state === "loading");
     if (page === "scan")
       return (
         (loading ? "Scanner is starting." : "Scanner unavailable.") +

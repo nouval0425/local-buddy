@@ -37,3 +37,6 @@
 - Status proses HTTP 200 tidak menunjukkan kesiapan model. Periksa vision, transcription dan kedua arah terjemahan secara terpisah agar input ketik tetap tersedia bila hanya transkripsi yang gagal.
 - Injeksi Service lewat create_app mempertahankan jalur HTTP dan decoder nyata tanpa mengubah backend. Catat durasi dari jumlah sampel hasil decoding dibagi SAMPLE_RATE, terpisah dari timer UI.
 - Pisahkan terminal dev dengan NEXT_PUBLIC_API_URL dari terminal build simulasi. Next memasukkan nilai publik saat kompilasi sehingga mengganti variabel saat start saja tidak mengubah mode.
+- Periksa mode frontend yang benar-benar tampil dan URL POST di browser. Backend yang siap tetap bisa berdampingan dengan frontend simulasi yang selalu mengembalikan salam yang sama.
+- Uji tombol galeri melalui peristiwa filechooser dan uji mikrofon lewat MediaRecorder. Menyetel file langsung atau mengirim WAV ke API melewati bagian alur yang bisa gagal di perangkat.
+- Kamera Chrome dapat memberi frame awal 2 × 2 piksel saat readyState sudah 4. Tunggu loadeddata atau resize dan periksa ukuran aktual terhadap batas decoder sebelum mengaktifkan Capture.

@@ -79,7 +79,9 @@ def load_transcription(directory: Path) -> Callable:
                          local_files_only=True)
 
     def transcribe(audio: np.ndarray, language: str) -> str:
+        hints = "pagi, siang, sore, malam, tiket, Lawang Sewu, batik, canting, Semarang, Pekalongan"
         segments, _ = model.transcribe(audio, language=language, beam_size=1, vad_filter=True,
+                                       hotwords=hints if language == "id" else None,
                                        condition_on_previous_text=False)
         return " ".join(segment.text.strip() for segment in segments).strip()
 

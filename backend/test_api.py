@@ -158,6 +158,20 @@ class ContractTests(unittest.TestCase):
         })
         self.assertEqual(response.json()["translated_text"], 'Belajar membuat batik di "Lawang Sewu"?')
 
+    def test_conversational_translation_keeps_spoken_input(self):
+        original = "Gue nggak pengen ke Lawang Sewu."
+        self.services["transcription"].infer = lambda *_: original
+        self.services["translate_id_en"].infer = lambda text: text
+        result = self.talk("id").json()
+        self.assertEqual(result["transcript"], original)
+        self.assertEqual(result["translated_text"], 'Saya tidak ingin ke "Lawang Sewu".')
+        self.services["translate_en_id"].infer = lambda _: "Aku tidak tahu."
+        self.assertEqual(self.talk().json()["translated_text"], "Saya nggak tahu.")
+        result = self.client.post("/api/v1/talk/translate", json={
+            "source_language": "en", "text": "Can I take a picture here?",
+        })
+        self.assertEqual(result.json()["translated_text"], "Bisa foto di sini nggak?")
+
     def test_http_cors_and_close_after_failed_decode(self):
         for origin, allowed in (("http://localhost:3000", True), ("https://other.example", False)):
             result = self.client.options("/api/v1/talk/process", headers={
