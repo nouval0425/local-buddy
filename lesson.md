@@ -40,3 +40,4 @@
 - Periksa mode frontend yang benar-benar tampil dan URL POST di browser. Backend yang siap tetap bisa berdampingan dengan frontend simulasi yang selalu mengembalikan salam yang sama.
 - Uji tombol galeri melalui peristiwa filechooser dan uji mikrofon lewat MediaRecorder. Menyetel file langsung atau mengirim WAV ke API melewati bagian alur yang bisa gagal di perangkat.
 - Kamera Chrome dapat memberi frame awal 2 × 2 piksel saat readyState sudah 4. Tunggu loadeddata atau resize dan periksa ukuran aktual terhadap batas decoder sebelum mengaktifkan Capture.
+- Uji ucapan yang sama dalam kondisi utuh, pelan, terpotong, dan bercampur derau. Dua hasil pengenalan bisa sama ketika rekaman berhenti di tengah kata. Periksa juga sinyal pada akhir rekaman dan keraguan model sebelum memutar terjemahan.

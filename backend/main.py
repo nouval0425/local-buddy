@@ -17,7 +17,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from .audio import AudioTooLong, decode_audio
-from .models import MODEL_ROOT, SERVICE_NAMES, InputTooLong, Service, preload
+from .models import MODEL_ROOT, SERVICE_NAMES, InputTooLong, Service, UnclearSpeech, preload
 from .vision import image_tensor
 
 LOGGER = logging.getLogger("local_buddy")
@@ -272,7 +272,11 @@ def create_app(model_root: Path = MODEL_ROOT, services: dict[str, Service] | Non
             except (av.FFmpegError, ValueError, OSError):
                 raise APIError(422, "invalid_media", "Choose a supported recording and try again.") from None
             start = perf_counter()
-            transcript = ready(service)(audio, source).strip()
+            try:
+                transcript = ready(service)(audio, source).strip()
+            except UnclearSpeech as exc:
+                raise APIError(422, "unclear_speech", "Check the transcript or record again.",
+                               transcript=str(exc), source_language=source) from None
             if not transcript:
                 raise APIError(422, "no_speech", "No speech was detected. Try again or type your message.")
             return {"transcript": transcript, "source_language": source, "transcription_ms": elapsed(start)}

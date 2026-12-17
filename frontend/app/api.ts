@@ -61,6 +61,7 @@ export async function getServices(signal: AbortSignal): Promise<Services> {
 const errors: Record<string, string> = {
   invalid_media: "Unsupported file. Choose another photo or record again.",
   no_speech: "No speech detected. Speak again or type.",
+  unclear_speech: "Check the words below before sending, or record again.",
   busy: "Service busy. Try again shortly.",
   model_unavailable: "Model not ready. Try again shortly.",
   model_failure: "Processing failed. Try again shortly.",

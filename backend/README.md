@@ -46,6 +46,7 @@ Lihat [kontrak utama](../BACKEND_STRUCTURE.md) untuk jalur dan field. Backend me
 | --- | --- |
 | Foto valid di luar cakupan | HTTP 200, `accepted: false`, `culture_id: null`, alasan `unknown` atau `below_threshold` |
 | Media rusak, ucapan kosong, audio terlalu panjang | HTTP 422 dengan `invalid_media`, `no_speech`, atau `audio_too_long` |
+| Ucapan masih meragukan setelah pemeriksaan kedua | HTTP 422 dengan `unclear_speech`, `transcript` dan `source_language`. Pengguna bisa mengoreksi teks lalu mengirim ke `/talk/translate` atau merekam ulang. |
 | Teks atau bahasa tidak dapat diproses | HTTP 422 dengan `invalid_text`, `unsupported_language`, atau `invalid_request` |
 | Melebihi jatah unggahan | HTTP 413, `upload_too_large` |
 | Unggahan melampaui waktu tunggu | HTTP 408, `upload_timeout` |

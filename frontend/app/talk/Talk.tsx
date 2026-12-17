@@ -19,6 +19,7 @@ export default function Talk({ id }: { id: string }) {
   const voice = useVoice();
   const [turns, setTurns] = useState<Turn[]>([]),
     [draft, setDraft] = useState(""),
+    [review, setReview] = useState(false),
     [lang, setLang] = useState<Language>("en"),
     [edit, setEdit] = useState<number | null>(null),
     [status, setStatus] = useState(""),
@@ -48,6 +49,7 @@ export default function Talk({ id }: { id: string }) {
     };
   }, []);
   function reset() {
+    setReview(false);
     setDraft("");
     setEdit(null);
     setStatus("");
@@ -88,12 +90,17 @@ export default function Talk({ id }: { id: string }) {
       );
     } catch (e) {
       if (signal.aborted) return;
-      if (e instanceof ServiceError && e.transcript) setDraft(e.transcript);
-      setStatus(
-        e instanceof ServiceError
-          ? e.message
-          : "Connection failed. Try again or type a message.",
-      );
+      if (e instanceof ServiceError && e.transcript) {
+        setDraft(e.transcript);
+        setReview(e.code === "unclear_speech");
+      }
+      if (!(e instanceof ServiceError))
+        setStatus("Connection failed. Try again or type a message.");
+      else if (source === "id" && e.code === "unclear_speech")
+        setStatus("Suaranya kurang jelas. Cek teks sebelum dikirim atau rekam ulang.");
+      else if (source === "id" && e.code === "no_speech")
+        setStatus("Suara belum terdengar. Dekatkan mikrofon atau ketik pesan.");
+      else setStatus(e.message);
     } finally {
       setBusy(false);
     }
@@ -116,7 +123,13 @@ export default function Talk({ id }: { id: string }) {
     voice.stop();
     let stream: MediaStream | undefined;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
       if (life.current.signal.aborted) {
         stream.getTracks().forEach((t) => t.stop());
         return;
@@ -142,6 +155,7 @@ export default function Talk({ id }: { id: string }) {
         }
       };
       rec.start();
+      if (review) reset();
 
       capture.current = {
         rec,
@@ -221,6 +235,7 @@ export default function Talk({ id }: { id: string }) {
                 className="link"
                 disabled={busy || recording}
                 onClick={() => {
+                  setReview(false);
                   setEdit(i);
                   setLang(turn.lang);
                   setDraft(turn.text);
@@ -304,7 +319,7 @@ export default function Talk({ id }: { id: string }) {
           >
             <select
               aria-label="Typing direction"
-              disabled={busy || edit !== null}
+              disabled={busy || edit !== null || review}
               value={lang}
               onChange={(e) => setLang(e.target.value as Language)}
             >
@@ -320,7 +335,10 @@ export default function Talk({ id }: { id: string }) {
                 value={draft}
                 maxLength={1000}
                 disabled={busy}
-                onChange={(e) => setDraft(e.target.value)}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  if (review && !e.target.value) reset();
+                }}
                 placeholder={
                   lang === "en"
                     ? "Type in English"
@@ -334,6 +352,15 @@ export default function Talk({ id }: { id: string }) {
                 {edit === null ? "Send" : "Update"}
               </button>
             </div>
+            {review && (
+              <button
+                type="button"
+                disabled={busy || !service.canSpeak(lang)}
+                onClick={() => mic(lang)}
+              >
+                {lang === "id" ? "Rekam ulang" : "Record again"}
+              </button>
+            )}
             {edit !== null && (
               <button type="button" disabled={busy} onClick={reset}>
                 Cancel edit
