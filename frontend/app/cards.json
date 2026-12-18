@@ -2,7 +2,8 @@
   "lawang-sewu": {
     "title": "Lawang Sewu",
     "location": "Historic Landmark · Semarang",
-    "image": "/explore1.png",
+    "image": "/sewu-02.jpg",
+    "alt": "Twin towers above the entrance to Lawang Sewu",
     "heading": "A thousand doors, countless stories.",
     "story": "Look along the corridor. Door after door opens onto the walkway. These rooms once housed the offices of a railway company in Semarang.",
     "meaning": "The Javanese name means “a thousand doors.” It describes how the building feels to walk through, rather than an exact count.",
@@ -13,7 +14,8 @@
   "batik-making": {
     "title": "Traditional Batik",
     "location": "Cultural Craft · Pekalongan",
-    "image": "/explore2.png",
+    "image": "/batik-03.jpg",
+    "alt": "A canting drawing a wax line on batik cloth",
     "heading": "Drawing on cloth with warm wax.",
     "story": "Watch the tip of the canting. As the artisan draws, a thin line of wax flows onto the cloth. The wax keeps dye out of those lines. After dyeing, the artisan removes the wax to reveal the pattern.",
     "meaning": "A motif can carry different meanings for different families and occasions. Ask the maker about the pattern in front of you.",

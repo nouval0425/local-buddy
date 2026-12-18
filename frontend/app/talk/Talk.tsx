@@ -19,6 +19,7 @@ export default function Talk({ id }: { id: string }) {
   const voice = useVoice();
   const [turns, setTurns] = useState<Turn[]>([]),
     [draft, setDraft] = useState(""),
+    [review, setReview] = useState(false),
     [lang, setLang] = useState<Language>("en"),
     [edit, setEdit] = useState<number | null>(null),
     [status, setStatus] = useState(""),
@@ -48,6 +49,7 @@ export default function Talk({ id }: { id: string }) {
     };
   }, []);
   function reset() {
+    setReview(false);
     setDraft("");
     setEdit(null);
     setStatus("");
@@ -88,12 +90,17 @@ export default function Talk({ id }: { id: string }) {
       );
     } catch (e) {
       if (signal.aborted) return;
-      if (e instanceof ServiceError && e.transcript) setDraft(e.transcript);
-      setStatus(
-        e instanceof ServiceError
-          ? e.message
-          : "Connection failed. Try again or type a message.",
-      );
+      if (e instanceof ServiceError && e.transcript) {
+        setDraft(e.transcript);
+        setReview(e.code === "unclear_speech");
+      }
+      if (!(e instanceof ServiceError))
+        setStatus("Connection failed. Try again or type a message.");
+      else if (source === "id" && e.code === "unclear_speech")
+        setStatus("Suaranya kurang jelas. Cek teks sebelum dikirim atau rekam ulang.");
+      else if (source === "id" && e.code === "no_speech")
+        setStatus("Suara belum terdengar. Dekatkan mikrofon atau ketik pesan.");
+      else setStatus(e.message);
     } finally {
       setBusy(false);
     }
@@ -116,7 +123,13 @@ export default function Talk({ id }: { id: string }) {
     voice.stop();
     let stream: MediaStream | undefined;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
       if (life.current.signal.aborted) {
         stream.getTracks().forEach((t) => t.stop());
         return;
@@ -142,6 +155,7 @@ export default function Talk({ id }: { id: string }) {
         }
       };
       rec.start();
+      if (review) reset();
 
       capture.current = {
         rec,
@@ -161,40 +175,28 @@ export default function Talk({ id }: { id: string }) {
     }
   }
   return (
-    <main className="flex-1 px-gutter-xl flex flex-col gap-gutter-xl">
-      <section className="flex flex-col gap-gutter-md">
-        <div className="flex flex-col gap-gutter-xs">
-          <h1 className="font-display text-display-lg-mobile text-light-on-surface text-balance">
-            Talk without barriers.
-          </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-            One device, two languages. Speak or type to connect naturally.
-          </p>
-        </div>
-
-        <div className="w-full h-32 rounded-xl overflow-hidden bg-light-surface-container-low shadow-[0_12px_28px_-8px_rgba(22,36,31,0.10),inset_0_1px_0_rgba(255,255,255,0.9)]">
-          <img
-            src="/talk1.png"
-            alt="3D ceramic speech bubbles for bilingual translation"
-            className="w-full h-full object-cover"
-          />
-        </div>
+    <main className="talk">
+      <section>
+        <h1>Talk together</h1>
+        <p>Translate between English and Indonesian on one device.</p>
       </section>
       <details>
-        <summary className="text-title-md">
+        <summary>
           {isCulture(id) ? cards[id].title : "General"} phrases
         </summary>
         <Phrases id={id} voice={voice} />
       </details>
-      <section aria-live="polite" className="grid gap-3">
-        {!turns.length && <p>Speak or type your first message.</p>}
+      <section aria-live="polite" className="conversation">
+        {!turns.length && (
+          <div className="empty-chat">
+            <span aria-hidden className="material-symbols-outlined">forum</span>
+            <p>Tap a microphone or type a message.</p>
+            <p lang="id">Ketuk mikrofon atau ketik pesan.</p>
+          </div>
+        )}
         {turns.map((turn, i) => (
           <article
-            className={
-              turn.lang === "en"
-                ? "panel"
-                : "panel bg-light-secondary-container"
-            }
+            className={turn.lang === "en" ? "panel" : "panel reply"}
             key={i}
           >
             <h2 className="text-mono-sm font-mono">
@@ -221,6 +223,7 @@ export default function Talk({ id }: { id: string }) {
                 className="link"
                 disabled={busy || recording}
                 onClick={() => {
+                  setReview(false);
                   setEdit(i);
                   setLang(turn.lang);
                   setDraft(turn.text);
@@ -248,7 +251,7 @@ export default function Talk({ id }: { id: string }) {
         )}
         <div ref={end} className="scroll-mb-96" />
       </section>
-      <section className="panel sticky bottom-[calc(84px+env(safe-area-inset-bottom))] md:bottom-2 z-10 p-3">
+      <section className="panel composer">
         {demo && (
           <p className="text-body-sm text-light-secondary">
             Simulation · Fixed examples only. No live translation.
@@ -264,7 +267,7 @@ export default function Talk({ id }: { id: string }) {
             <button
               key={l}
               lang={l}
-              className="rounded-md bg-light-surface-container-low p-2 text-label-sm aria-pressed:bg-light-primary aria-pressed:text-white"
+              className="microphone"
               disabled={
                 (!recording && !service.canSpeak(l)) ||
                 busy ||
@@ -272,7 +275,7 @@ export default function Talk({ id }: { id: string }) {
                 !!draft ||
                 (recording && lang !== l)
               }
-              aria-pressed={lang === l}
+              aria-pressed={recording && lang === l}
               onClick={() => mic(l)}
             >
               <span
@@ -295,32 +298,39 @@ export default function Talk({ id }: { id: string }) {
           <button onClick={() => stop(true)}>Cancel</button>
         ) : (
           <form
-            className="grid gap-1"
+            className="grid gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               if (draft.trim() && !busy && service.canType(lang))
                 void submit(draft.trim(), lang);
             }}
           >
+            <label htmlFor="direction">Typing direction</label>
             <select
+              id="direction"
               aria-label="Typing direction"
-              disabled={busy || edit !== null}
+              disabled={busy || edit !== null || review}
               value={lang}
               onChange={(e) => setLang(e.target.value as Language)}
             >
               <option value="en">English → Indonesian</option>
               <option value="id">Indonesia → English</option>
             </select>
-            <div className="flex gap-1">
+            <label htmlFor="message">Message</label>
+            <div className="flex gap-2">
               <input
+                id="message"
                 ref={input}
                 autoComplete="off"
                 aria-label="Message"
-                className="min-w-0 flex-1 border px-2 rounded"
+                className="min-w-0 flex-1"
                 value={draft}
                 maxLength={1000}
                 disabled={busy}
-                onChange={(e) => setDraft(e.target.value)}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  if (review && !e.target.value) reset();
+                }}
                 placeholder={
                   lang === "en"
                     ? "Type in English"
@@ -334,6 +344,15 @@ export default function Talk({ id }: { id: string }) {
                 {edit === null ? "Send" : "Update"}
               </button>
             </div>
+            {review && (
+              <button
+                type="button"
+                disabled={busy || !service.canSpeak(lang)}
+                onClick={() => mic(lang)}
+              >
+                {lang === "id" ? "Rekam ulang" : "Record again"}
+              </button>
+            )}
             {edit !== null && (
               <button type="button" disabled={busy} onClick={reset}>
                 Cancel edit

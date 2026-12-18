@@ -7,7 +7,9 @@ npm ci
 npm run dev
 ```
 
-With NEXT_PUBLIC_API_URL unset, Scan lets you choose a fixture outcome and Talk returns a fixed greeting for each direction. Neither uses inference. Media stays in the browser. Speech synthesis can use a network voice.
+In development, open http://localhost:3000 with the backend running on http://127.0.0.1:8000. Check /api/v1/status on the backend for model readiness. An explicit NEXT_PUBLIC_API_URL overrides the development default.
+
+For simulation, set `NEXT_PUBLIC_API_URL=` in .env.development.local and restart the dev server. Production builds with no API URL also use simulation. Scan lets you choose a fixture outcome and Talk returns a fixed greeting for each direction. Media stays in the browser. Speech synthesis can use a network voice.
 
 For live mode, set NEXT_PUBLIC_API_URL in .env.local to the backend origin without /api/v1 before starting or building. Follow [backend setup](../backend/README.md) for HTTPS, readiness and allowed origins. Use HTTPS on the phone. Check the selected microphone, voice availability and backend model status before a demo. Failed requests never switch to fixtures.
 

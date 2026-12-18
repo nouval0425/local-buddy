@@ -17,7 +17,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from .audio import AudioTooLong, decode_audio
-from .models import MODEL_ROOT, SERVICE_NAMES, InputTooLong, Service, preload
+from .models import MODEL_ROOT, SERVICE_NAMES, InputTooLong, Service, UnclearSpeech, preload
 from .vision import image_tensor
 
 LOGGER = logging.getLogger("local_buddy")
@@ -33,9 +33,27 @@ BODY_LIMITS = {
 UPLOAD_SECONDS = 15
 INFERENCE_SECONDS = 10
 TARGET = {"en": "id", "id": "en"}
-LANGUAGE_NAMES = {
-    "id": {"bahasa indonesia": "Indonesian", "bahasa inggris": "English"},
-    "en": {"indonesian": "Bahasa Indonesia", "english": "Bahasa Inggris"},
+GLOSSARY = {
+    "id": {
+        "bahasa indonesia": "Indonesian",
+        "bahasa inggris": "English",
+        "bisa foto di sini nggak": "Can I take a photo here",
+        "boleh foto di sini": "Can I take a photo here",
+    },
+    "en": {
+        "indonesian": "Bahasa Indonesia",
+        "english": "Bahasa Inggris",
+        "can i take a picture here": "Bisa foto di sini nggak",
+        "can i take a photo here": "Bisa foto di sini nggak",
+        "where is the ticket counter": "Loket tiketnya di mana",
+        "how much is this": "Ini berapa harganya",
+    },
+}
+SPOKEN_WORDS = {
+    "gue": "saya", "lu": "kamu", "lo": "kamu",
+    "gak": "tidak", "nggak": "tidak", "ngga": "tidak", "enggak": "tidak",
+    "udah": "sudah", "pengen": "ingin", "gimana": "bagaimana",
+    "makasih": "terima kasih", "membatik": "membuat batik",
 }
 DESCRIPTIONS = {
     "lawang-sewu": (
@@ -47,6 +65,31 @@ DESCRIPTIONS = {
         "When the artisan dips the cloth in dye, the wax keeps the dye out of those lines."
     ),
 }
+
+
+def normalize_word(word: re.Match) -> str:
+    original = word.group()
+    replacement = SPOKEN_WORDS.get(original.casefold())
+    if not replacement:
+        return original
+    return replacement.capitalize() if original[0].isupper() else replacement
+
+
+def conversational_translation(text, source, infer):
+    term = text.rstrip(".!?")
+    match = GLOSSARY[source].get(term.casefold())
+    if match:
+        return match + text[len(term):]
+    if source == "id":
+        prepared = re.sub(r"\b\w+\b", normalize_word, text)
+        prepared = re.sub(r'(?<!")\bLawang Sewu\b(?!")', '"Lawang Sewu"', prepared, flags=re.I)
+        return infer(prepared)
+    result = infer(text)
+    result = re.sub(r"^Aku\b", "Saya", result)
+    result = re.sub(r"^Saya ingin\b", "Saya mau", result)
+    result = re.sub(r"^Dapatkah saya\b", "Bisa saya", result)
+    result = re.sub(r"^Dimana\b", "Di mana", result)
+    return re.sub(r"\btidak\b", "nggak", result)
 
 
 class APIError(Exception):
@@ -229,7 +272,11 @@ def create_app(model_root: Path = MODEL_ROOT, services: dict[str, Service] | Non
             except (av.FFmpegError, ValueError, OSError):
                 raise APIError(422, "invalid_media", "Choose a supported recording and try again.") from None
             start = perf_counter()
-            transcript = ready(service)(audio, source).strip()
+            try:
+                transcript = ready(service)(audio, source).strip()
+            except UnclearSpeech as exc:
+                raise APIError(422, "unclear_speech", "Check the transcript or record again.",
+                               transcript=str(exc), source_language=source) from None
             if not transcript:
                 raise APIError(422, "no_speech", "No speech was detected. Try again or type your message.")
             return {"transcript": transcript, "source_language": source, "transcription_ms": elapsed(start)}
@@ -246,17 +293,7 @@ def create_app(model_root: Path = MODEL_ROOT, services: dict[str, Service] | Non
         def work(service):
             start = perf_counter()
             try:
-                infer = ready(service)
-                term = text.rstrip(".!?")
-                result = LANGUAGE_NAMES[source].get(term.casefold())
-                if result:
-                    result += text[len(term):]
-                elif source == "id":
-                    prepared = re.sub(r"\bmembatik\b", "membuat batik", text, flags=re.I)
-                    prepared = re.sub(r'(?<!")\bLawang Sewu\b(?!")', '"Lawang Sewu"', prepared, flags=re.I)
-                    result = infer(prepared)
-                else:
-                    result = infer(text)
+                result = conversational_translation(text, source, ready(service))
             except InputTooLong:
                 raise APIError(422, "invalid_text", "Shorten the message and try again.") from None
             if not result:

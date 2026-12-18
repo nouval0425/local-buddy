@@ -75,3 +75,54 @@
 - Lanjutan 15 Desember 2026. frontend/app/api.ts, readiness.tsx, scan dan talk memeriksa status per model. FastAPI lokal melaporkan empat model unconfigured. Lint, TypeScript dan kontrak Fetch lulus. Uji Chrome 320 px pertama timeout saat kompilasi, pengulangan lulus untuk model kosong, jaringan terputus, coba lagi, draf utuh dan nol POST. Berikutnya uji media dengan server fixture.
 - Integrasi 15 Desember 2026. frontend/fixture_server.py dan integration.mjs menjalankan FastAPI dengan inferensi fixture-only. Chrome 320 px mengirim nol POST sebelum Analyze Photo. Prediksi fixture membuka Lawang Sewu dan Talk kontekstual. Decoder mencatat EN otomatis 14,880 detik dan ID manual 1,380 detik pada perangkat virtual. Koreksi dan reload lulus. Belum ada inferensi berbobot. Lanjut build dan regresi visual.
 - Regresi 15 Desember 2026. frontend/README.md memuat reproduksi uji integrasi. npm run build dan npm test lulus di Chrome desktop headless, 7 halaman × 320/360/390/430/1024 px, termasuk ukuran sentuh dan overflow. Preview lokal kembali memakai simulasi. Tahap berikutnya uji bobot aktual dan Chrome Android melalui HTTPS, validasi MP3 serta ilustrasi asli. Tidak ada perubahan pada backend, ML atau design/.
+## 2026-12-17 · Integrasi Talk dan Scan
+
+- Di localhost:3000, Talk menampilkan simulasi meski layanan transkripsi dan dua penerjemah di port 8000 siap. Vision gagal di proses lama. Pemuatan CLIP langsung dan startup baru di port 8001 berhasil dengan bobot yang sama.
+- Normalisasi kata percakapan sebelum OPUS-MT mempertahankan transkrip asli. Glosarium memuat pertanyaan foto dan harga. Sebelas tes backend lulus, termasuk input lisan informal.
+- Mode dev memakai backend lokal, dengan override port 8001 di mesin ini selama proses lama masih aktif. Scan menggunakan input file langsung dan memeriksa ulang model selama loading. Suara dipilih berdasarkan lokal bahasa. TypeScript dan lint lulus. Tes kontrak menemukan fixture visi frontend tertinggal tiga field, lalu fixture diselaraskan.
+- Tes kontrak lulus setelah pembaruan. Galeri membuka kartu Lawang Sewu, kamera virtual menghasilkan penolakan yang tepat. Uji bersamaan dengan audio sempat mendapat 503 busy. Rekaman sintetis melalui Chrome sempat ditranskripsi sebagai “Selamat Surah”. Dengan petunjuk kosakata Indonesia, satu WAV dan empat variasi WebM terbaca “Selamat sore”, satu sampel lain terbaca “Bahasa Indonesia”. Sampel tersebut dipakai untuk penyetelan.
+- Chrome sempat melaporkan frame kamera 2 × 2 piksel. Capture sekarang menunggu ukuran yang valid. Uji akhir dengan keempat model siap melewati mikrofon virtual (“Selamat sore” menjadi “Good afternoon.”), pemilih galeri (Lawang Sewu) dan kamera virtual (640 × 480, objek asing ditolak). Talk dan Scan muat pada lebar 320, 360, 390, 430 dan 1024 piksel. Lint, TypeScript, kontrak frontend dan sebelas tes API lulus.
+- Pilihan en-GB dan id-ID lulus uji dengan daftar suara tiruan. Chrome headless hanya menawarkan suara AS. Pelafalan UK dan Indonesia serta perangkat fisik belum diuji.
+
+## 2026-12-17 · Ucapan kurang jelas
+
+- Rekaman sintetis “Selamat sore” dengan derau sempat terbaca “Selamat, selamat.” dengan avg_logprob -1,013. Talk menguatkan audio rendah, menolak hening, dan memeriksa ulang transkrip yang meragukan dengan pencarian lebih luas tanpa petunjuk kosakata. Hasil yang tetap meragukan masuk ke draf untuk diperiksa sebelum diterjemahkan atau dibacakan.
+- Uji model lokal menghasilkan no_speech untuk hening dan derau saja. Audio sangat pelan dan ucapan bercampur derau masuk ke draf. Potongan satu detik sempat diterjemahkan sebagai “Greetings”. Setelah memeriksa sinyal 40 milidetik terakhir bersama no_speech_prob, potongan itu masuk ke draf. Rekaman utuh, “Welcome” dan “Bahasa Indonesia” berhasil diproses. Dua belas tes API, kontrak frontend, lint dan TypeScript lulus.
+- Chrome 320 px dengan respons unclear_speech tiruan menampilkan draf tanpa memanggil speaker. Rekam ulang dan koreksi manual berhasil. Mikrofon virtual dengan WAV sintetis melewati model lokal dan menghasilkan “Selamat sore” → “Good afternoon.” dalam 3,29 detik pemrosesan backend.
+
+## 2026-12-18 · Panduan wisata
+
+- Beranda dan Explore memakai koleksi bersama serta foto sewu-04, sewu-02 dan batik-03 dari manifest. Lebar halaman mengikuti layar hingga 1160 px. Navigasi pindah dari bawah ke atas pada 768 px agar area baca desktop lebih luas.
+- Scan menampilkan pratinjau dan aksi berdampingan di desktop. Talk mengutamakan mikrofon dan teks. Halaman detail memakai satu pemutar frasa karena tombol kedua tidak memiliki aksi. About memuat kredit foto. Lint, kontrak Fetch dan pemeriksaan spasi Git lulus.
+- Build dan typecheck lulus. Tangkapan layar menunjukkan teks Home dan Explore membungkus pada desktop walau pemeriksaan overflow lulus. Ukuran tautan mengikuti isinya dan uji memeriksa satu baris per label. Kamera virtual di sandbox bertahan pada 2 × 2, di luar sandbox memberi 640 × 480 dan Capture aktif.
+
+### Pemeriksaan desain · 18 Desember
+
+- PASS R-02, R-15, R-16, R-28. Teks pendek menjelaskan tugas seperti Scan a photo dan Choose from gallery. Halaman About memuat batas pemindaian dan privasi.
+- PASS R-03. Chrome menguji tujuh rute pada 320, 360, 390, 430, 620, 768, 1024 dan 1440 px. Seluruh 56 tampilan bebas overflow horizontal dan memenuhi target 44 px.
+- PASS R-17, R-18, R-23, R-36, R-38. Tiga foto memiliki sumber dan kredit di About. Simulasi dan materi contoh berlabel.
+- PASS R-24, R-26, R-32. Tab dan Enter membuka Explore dengan fokus terlihat. Filter, galeri, Capture, pemutar, pilihan frasa, Talk dan Replay merespons di Chrome.
+- PASS R-25. Rasio kontras teks utama di atas gading 12,43:1, teks sekunder 5,97:1 dan tautan 6,29:1. Teks mikrofon Inggris 11,77:1 dan Indonesia 9,62:1.
+- PASS R-27, R-35. Build, lint, typecheck, kontrak Fetch dan npm test lulus. Simulasi mencakup hasil tanpa kecocokan, izin ditolak, pembatalan rekaman, batas waktu otomatis, edit dan hapus percakapan.
+- PASS R-33, R-34, R-37, R-39, R-40. Tema terang mengikuti panduan proyek. Komponen memiliki label, fokus dan ruang foto. Beranda memprioritaskan foto utama. CSS mendukung pengurangan gerakan.
+- PASS R-01, R-04, R-07, R-08, R-09, R-10, R-12, R-13. Gradasi memberi kontras pada tulisan di atas foto. Ikon kamera dan terjemahan membedakan aksi, sedangkan bayangan menandai panel ketik yang melekat saat menggulir.
+- PASS R-05, R-06, R-11, R-14, R-19, R-22. Playfair menandai cerita dan Mulish memudahkan pembacaan kontrol. Foto lebar memudahkan perbandingan di katalog. Daftar ringkas di beranda ponsel menghemat ruang. Gerak singkat menandai interaksi.
+- PASS R-20, R-21, R-29, R-30, R-31. ENERGY 2 / RHYTHM 3 / MOTION 1. Hijau dan gading mengikuti panduan wisata Jawa Tengah. Aksen emas menonjolkan nama wilayah dan Scan. Ruang antarseksi memisahkan pilihan aksi dari bacaan.
+- PASS C-1 hingga C-5. Pemeriksaan visual mencakup navigasi ponsel dan desktop, contoh foto, alur baca dan percakapan kosong. Uji memakai perangkat virtual dan data simulasi. Pengujian fisik serta inferensi langsung berada di luar uji desain ini.
+
+## 2026-12-18 · Koneksi Talk
+
+- Chrome mendapat ERR_CONNECTION_REFUSED di 8001/api/v1/status. Backend aktif di port 8000 dengan transkripsi dan dua model terjemahan siap. Menghapus override sementara di frontend/.env.development.local agar aplikasi memakai alamat bawaan di app/api.ts.
+- Uji langsung di localhost:3000/talk mendapat HTTP 200 dari port 8000. Chrome menampilkan “Where is the entrance?” → “Di mana pintu masuknya?” dan “Berapa harga tiketnya?” → “How much for the tickets?”. Pengaturan awal mikrofon virtual hanya mengirim header WebM 110 byte. Dengan jalur WAV lokal yang valid, Chrome mengirim WebM 26.553 byte dan menampilkan “Selamat sore.” → “Good afternoon.” dalam 3,93 detik pemrosesan. Uji WebM langsung ke API menghasilkan “Welcome!” → “Selamat datang!”. Status vision masih failed dan memengaruhi Scan.
+
+## 2026-12-18 · Onboarding
+
+- Permintaan pengguna menggantikan keputusan awal untuk langsung membuka Home. Pada kunjungan pertama ke /, pengantar menjelaskan Scan dan Talk. Continue to Home menyimpan pilihan selama satu tahun melalui cookie localbuddy-welcome. Kunjungan langsung ke halaman lain tetap membuka tujuan.
+- Foto katalog dan sepasang sapaan dari phrases.json memperagakan dua fitur. Foto batik masuk setelah foto bangunan, lalu sapaan muncul bergantian. Pengguna bisa masuk kapan saja. Tab dan Enter berhasil membuka Home di Chrome, fokus pindah ke judul dan reload menampilkan Home.
+
+### Hasil uji onboarding
+
+- PASS R-03, R-24, R-26, R-32, R-35. Chrome menguji kunjungan baru dan ulang pada lebar 320, 360, 390, 430, 620, 768, 1024 dan 1440 px. Di 320 × 640 tombol setinggi 50 px berakhir pada y=605. Tautan Talk langsung berfungsi tanpa cookie.
+- PASS R-19, R-39, R-40. Chrome mencatat lima animasi saat masuk dan beralih ke Home, serta nol saat preferensi gerak dikurangi. Foto utama memiliki ruang khusus dan prioritas tinggi.
+- PASS R-20, R-23, R-25, R-31. Layar pengantar memakai ENERGY 2 / RHYTHM 3 / MOTION 2. Bingkai lengkung menggemakan arsitektur Lawang Sewu. Balon sapaan memperlihatkan dua bahasa, bayangan membedakan foto batik yang bertumpuk. Tombol hijau dan teks putih memakai rasio 11,77:1.
+- PASS C-1 hingga C-5. Build produksi, lint, typecheck, kontrak Fetch dan npm test lulus termasuk galeri, kamera virtual, Talk simulasi dan penolakan izin. Uji animasi memakai build produksi setelah penantian networkidle di server dev melewati 15 detik.

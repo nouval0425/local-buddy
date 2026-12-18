@@ -11,6 +11,7 @@ export function useVoice() {
     set("");
   }
   useEffect(() => {
+    window.speechSynthesis?.getVoices();
     function reset() {
       current.current = null;
       window.speechSynthesis?.cancel();
@@ -23,18 +24,38 @@ export function useVoice() {
   }, []);
   function play(text: string, lang: Language) {
     stop();
+    const locale = lang === "id" ? "id-ID" : "en-GB";
     const unavailable = () =>
-      set("Voice unavailable. Read the text or install a matching voice.");
+      set(
+        lang === "id"
+          ? "Install an Indonesian voice to hear this text."
+          : "Install a UK English voice to hear this text.",
+      );
     if (!window.speechSynthesis) return unavailable();
-    const voices = speechSynthesis.getVoices(),
-      voice = voices.find((v) => v.lang.toLowerCase().startsWith(lang));
+    const voices = speechSynthesis.getVoices();
+    const matches = voices.filter(
+      (v) => v.lang.toLowerCase().split(/[-_]/)[0] === lang,
+    );
+    const exact = matches.filter(
+      (v) => v.lang.replace("_", "-").toLowerCase() === locale.toLowerCase(),
+    );
+    const candidates = exact.length ? exact : matches;
+    const voice =
+      candidates.find((v) => /natural|neural|enhanced/i.test(v.name)) ??
+      candidates.find((v) => v.default) ??
+      candidates[0];
     if (voices.length && !voice) return unavailable();
     const u = new SpeechSynthesisUtterance(text);
     current.current = u;
-    u.lang = lang === "id" ? "id-ID" : "en-US";
+    u.lang = voice?.lang.replace("_", "-") ?? locale;
     u.voice = voice ?? null;
     u.onend = () => {
-      if (current.current === u) set("");
+      if (current.current === u)
+        set(
+          lang === "en" && voice && !exact.length
+            ? "UK voice unavailable. Played with another English voice."
+            : "",
+        );
     };
     u.onerror = () => {
       if (current.current === u) unavailable();
@@ -72,7 +93,9 @@ export function Phrases({
     <section className="panel">
       <h2 className="text-title-lg">Useful phrases</h2>
       <p className="text-body-sm">Sample content · Browser voice</p>
+      <label htmlFor="phrase">Select phrase</label>
       <select
+        id="phrase"
         className="w-full min-w-0 border rounded p-2"
         aria-label="Select phrase"
         value={index}

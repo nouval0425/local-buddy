@@ -6,7 +6,8 @@ from io import BytesIO
 from pathlib import Path
 from threading import Event
 from time import sleep
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import av
 import numpy as np
@@ -15,7 +16,7 @@ from PIL import Image
 from starlette.datastructures import UploadFile
 
 from .main import BODY_LIMITS, RequestLimits, create_app
-from .models import SERVICE_NAMES, Service
+from .models import SERVICE_NAMES, Service, transcribe_speech
 from .vision import CLASSES, CLIP_PROMPTS, classify, classify_clip
 
 FIXTURES = json.loads(Path(__file__).with_name("fixtures").joinpath("api.json").read_text(encoding="utf-8"))
@@ -147,6 +148,35 @@ class ContractTests(unittest.TestCase):
         self.services["transcription"].infer = lambda *_: ""
         self.assertEqual(self.talk().json()["error"]["code"], "no_speech")
 
+    def test_unclear_audio_needs_review_before_translation(self):
+        model = Mock()
+        audio = np.zeros(16000, dtype=np.float32)
+        self.assertEqual(transcribe_speech(model, audio, "id"), "")
+        model.transcribe.assert_not_called()
+        audio[400:800] = 0.01
+        uncertain = SimpleNamespace(text="Selamat surah.", avg_logprob=-1.1, no_speech_prob=0.2,
+                                    compression_ratio=0.6)
+        clear = SimpleNamespace(text="Selamat sore.", avg_logprob=-0.4, no_speech_prob=0.1,
+                                compression_ratio=0.6)
+        model.transcribe.side_effect = [([uncertain], None), ([clear], None)]
+        self.services["transcription"].infer = lambda _, lang: transcribe_speech(model, audio, lang)
+        translator = Mock()
+        self.services["translate_id_en"].infer = translator
+        response = self.talk("id")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["error"]["code"], "unclear_speech")
+        self.assertEqual(response.json()["error"]["transcript"], clear.text)
+        translator.assert_not_called()
+        self.assertAlmostEqual(float(model.transcribe.call_args.args[0].max()), 0.1)
+        uncertain.text = "Selamat sore"
+        model.transcribe.side_effect = [([uncertain], None), ([clear], None)]
+        self.assertEqual(transcribe_speech(model, audio, "id"), clear.text)
+        audio[-400:] = 0.01
+        uncertain.no_speech_prob = 0.51
+        model.transcribe.side_effect = [([uncertain], None)]
+        self.assertEqual(self.talk("id").json()["error"]["code"], "unclear_speech")
+        translator.assert_not_called()
+
     def test_translation_preserves_terms_and_original_transcript(self):
         self.services["transcription"].infer = lambda *_: "Bahasa Indonesia."
         result = self.talk("id").json()
@@ -157,6 +187,20 @@ class ContractTests(unittest.TestCase):
             "source_language": "id", "text": "Belajar membatik di Lawang Sewu?",
         })
         self.assertEqual(response.json()["translated_text"], 'Belajar membuat batik di "Lawang Sewu"?')
+
+    def test_conversational_translation_keeps_spoken_input(self):
+        original = "Gue nggak pengen ke Lawang Sewu."
+        self.services["transcription"].infer = lambda *_: original
+        self.services["translate_id_en"].infer = lambda text: text
+        result = self.talk("id").json()
+        self.assertEqual(result["transcript"], original)
+        self.assertEqual(result["translated_text"], 'Saya tidak ingin ke "Lawang Sewu".')
+        self.services["translate_en_id"].infer = lambda _: "Aku tidak tahu."
+        self.assertEqual(self.talk().json()["translated_text"], "Saya nggak tahu.")
+        result = self.client.post("/api/v1/talk/translate", json={
+            "source_language": "en", "text": "Can I take a picture here?",
+        })
+        self.assertEqual(result.json()["translated_text"], "Bisa foto di sini nggak?")
 
     def test_http_cors_and_close_after_failed_decode(self):
         for origin, allowed in (("http://localhost:3000", True), ("https://other.example", False)):

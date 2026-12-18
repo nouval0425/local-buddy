@@ -1,0 +1,200 @@
+.shell:has(.welcome) {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.shell:has(.welcome) .masthead {
+  display: none;
+}
+.welcome {
+  min-height: calc(
+    100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  max-width: 510px;
+  margin: auto;
+  display: grid;
+  align-content: center;
+  gap: clamp(24px, 4svh, 40px);
+  padding: 24px 2%;
+}
+.postcard {
+  position: relative;
+  width: min(100%, clamp(264px, 43svh, 430px));
+  aspect-ratio: 1.38;
+  margin-inline: auto;
+}
+.arch {
+  position: absolute;
+  inset: 0 12% 4%;
+  border-radius: 50% 50% 5% 5% / 54% 54% 5% 5%;
+  overflow: hidden;
+  background: #e4e3d8;
+}
+.arch img {
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+.batik-print {
+  position: absolute;
+  bottom: 1%;
+  left: 2%;
+  width: 43%;
+  aspect-ratio: 1.32;
+  object-fit: cover;
+  border: clamp(5px, 0.65vw, 9px) solid white;
+  border-radius: 4px;
+  transform: rotate(-8deg);
+  box-shadow: 0 7px 20px #23382830;
+}
+.greeting {
+  position: absolute;
+  bottom: 12%;
+  right: 1%;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  font-weight: 750;
+  font-size: clamp(0.78rem, 3.4vw, 0.95rem);
+}
+.greeting p {
+  background: var(--forest);
+  color: white;
+  padding: 0.6em 1em;
+  border-radius: 1.2em 1.2em 1.2em 0.18em;
+  margin-right: 1.6em;
+}
+.greeting p + p {
+  background: #f8d59a;
+  color: var(--ink);
+  margin: 0;
+  border-radius: 1.2em 1.2em 0.18em 1.2em;
+}
+.welcome-copy {
+  display: grid;
+  gap: clamp(16px, 2.6svh, 28px);
+}
+.welcome h1 {
+  font-size: clamp(2.5rem, 10vw, 3.7rem);
+  text-align: center;
+  line-height: 1.05;
+}
+.welcome em {
+  display: block;
+  color: var(--rust);
+}
+.welcome section {
+  display: flex;
+  gap: 14px;
+}
+.welcome section .material-symbols-outlined {
+  color: var(--forest);
+  font-size: 26px;
+}
+.welcome h2 {
+  font-weight: 800;
+  font-size: 1.08rem;
+}
+.welcome section p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.welcome button {
+  margin-top: 6px;
+  gap: 16px;
+}
+@media (max-height: 700px) and (max-width: 859px) {
+  .welcome {
+    padding-block: 14px;
+    gap: 16px;
+  }
+  .welcome-copy {
+    gap: 12px;
+  }
+  .welcome section p {
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+}
+@media (min-width: 860px) {
+  .welcome {
+    max-width: 1120px;
+    grid-template-columns: 44% 49%;
+    align-items: center;
+    gap: 7%;
+    padding: 48px 2%;
+  }
+  .postcard {
+    grid-area: 1 / 2;
+    width: 100%;
+    aspect-ratio: 0.9;
+  }
+  .arch {
+    inset: 0 6% 5% 9%;
+    border-top-left-radius: 50% 40%;
+    border-top-right-radius: 50% 40%;
+  }
+  .greeting {
+    bottom: 23%;
+    font-size: clamp(1rem, 1.4vw, 1.18rem);
+  }
+  .batik-print {
+    width: 47%;
+    left: 0;
+    bottom: 2%;
+  }
+  .welcome h1 {
+    text-align: left;
+    font-size: clamp(3.3rem, 5.5vw, 4.9rem);
+    margin-bottom: 12px;
+  }
+  .welcome section p {
+    font-size: 1.04rem;
+  }
+  .welcome button {
+    justify-self: start;
+    min-width: 228px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arch img {
+    animation: settle 1.3s ease-out;
+  }
+  .batik-print {
+    animation: place-print 0.65s 0.18s backwards;
+  }
+  .greeting p {
+    animation: greeting-in 0.35s 0.55s backwards;
+    transform-origin: left bottom;
+  }
+  .greeting p + p {
+    animation-delay: 0.95s;
+    transform-origin: right bottom;
+  }
+  .arrival {
+    animation: open-guide 0.38s ease-out;
+  }
+  @keyframes settle {
+    from {
+      transform: scale(1.14);
+    }
+  }
+  @keyframes place-print {
+    from {
+      opacity: 0;
+      transform: translateY(24px) rotate(-16deg);
+    }
+  }
+  @keyframes greeting-in {
+    from {
+      opacity: 0;
+      transform: scale(0.84) translateY(12px);
+    }
+  }
+  @keyframes open-guide {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+}

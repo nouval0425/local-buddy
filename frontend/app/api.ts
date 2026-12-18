@@ -24,7 +24,9 @@ type Spoken = Translation & {
   transcription_ms: number;
   total_processing_ms: number;
 };
-const origin = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+const origin =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
+  (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8000" : "");
 export const demo = !origin;
 
 const names = [
@@ -59,6 +61,7 @@ export async function getServices(signal: AbortSignal): Promise<Services> {
 const errors: Record<string, string> = {
   invalid_media: "Unsupported file. Choose another photo or record again.",
   no_speech: "No speech detected. Speak again or type.",
+  unclear_speech: "Check the words below before sending, or record again.",
   busy: "Service busy. Try again shortly.",
   model_unavailable: "Model not ready. Try again shortly.",
   model_failure: "Processing failed. Try again shortly.",
@@ -115,7 +118,11 @@ export function predict(
       outcome === "unknown"
         ? fixtures.vision_reject
         : {
-            ...fixtures.vision_accept,
+            accepted: true,
+            rejection_reason: null,
+            inference_ms: fixtures.vision_accept.inference_ms,
+            model_version: fixtures.vision_accept.model_version,
+            confidence: fixtures.vision_accept.confidence,
             culture_id:
               outcome === "batik-making"
                 ? ("batik-making" as const)

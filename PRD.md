@@ -20,7 +20,7 @@ The batik classifier recognizes a visible activity. A prediction gives no eviden
 
 | ID | Visitor outcome | Observable acceptance |
 | --- | --- | --- |
-| P1 | Start immediately | Home opens directly. Explore and Talk are both reachable. About explains purpose, AI limits, privacy and sources. |
+| P1 | Start a visit | Show a one-screen introduction on the first visit to Home. Continue to Home opens the guide. Explore and Talk are both reachable. About explains purpose, AI limits, privacy and sources. |
 | P2 | Identify a subject deliberately | Camera capture and file upload both lead to a preview. Only **Analyze Photo** submits it. An accepted image opens the matching detail. Rejection preserves a manual route. |
 | P3 | Learn without a successful scan | Each catalog entry and its QR link open the same detail. Both cards contain Story, Cultural Meaning, Etiquette, Phrases and Sources, plus checked English narration. |
 | P4 | Use a relevant expression | Curate 50 EN/ID phrases, comprising 20 general, 15 Lawang Sewu and 15 batik phrases. A selection reveals the translation and plays checked Indonesian pronunciation. |
