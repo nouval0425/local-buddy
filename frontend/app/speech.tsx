@@ -93,7 +93,9 @@ export function Phrases({
     <section className="panel">
       <h2 className="text-title-lg">Useful phrases</h2>
       <p className="text-body-sm">Sample content · Browser voice</p>
+      <label htmlFor="phrase">Select phrase</label>
       <select
+        id="phrase"
         className="w-full min-w-0 border rounded p-2"
         aria-label="Select phrase"
         value={index}

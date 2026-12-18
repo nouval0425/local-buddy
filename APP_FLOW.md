@@ -4,7 +4,7 @@ The same two cultural cards serve camera, upload, catalog and QR entry. Card IDs
 
 | Entry | Destination | What the visitor sees or does next |
 | --- | --- | --- |
-| Home at `/` | Explore or Talk | English interface, immediate access without login or onboarding. About is a secondary link. |
+| Welcome and Home at `/` | Home, then Explore or Talk | First-time visitors see a short introduction. Continue to Home remembers the choice for one year in this browser. Direct links bypass the introduction. |
 | Explore at `/explore` | Scan or catalog | Photograph a supported subject, upload an existing image, or choose one of two named cards. |
 | Scan at `/scan` | Preview | Explain the two supported subjects. Request camera permission on demand. Offer upload if denied or unavailable. |
 | Catalog or external QR | `/culture/lawang-sewu` or `/culture/batik-making` | Open the card directly, including on a fresh visit. An invalid ID offers the catalog. |

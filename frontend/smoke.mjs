@@ -9,7 +9,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: process.env.SMOKE_URL || "http://127.0.0.1:3000",
     isMobile: true,
     hasTouch: true,
   });
@@ -17,8 +17,21 @@ try {
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
   const button = (name) => page.getByRole("button", { name, exact: true });
-  for (const width of [320, 360, 390, 430, 1024]) {
+  for (const width of [320, 360, 390, 430, 620, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 800 });
+    await page.context().clearCookies();
+    await page.goto("/");
+    const enter = button("Continue to Home");
+    await enter.waitFor();
+    assert(await page.locator("nav").isHidden());
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await enter.tap();
+    await page.locator(".cover").waitFor();
+    assert(await page.locator("nav").isVisible());
     for (const path of [
       "/",
       "/explore",
@@ -29,7 +42,21 @@ try {
       "/about",
     ]) {
       await page.goto(path);
+      if (path === "/") assert(await enter.isHidden());
       await page.evaluate(() => document.fonts.ready);
+      if (path === "/" && width >= 768) {
+        const cover = await page.locator(".cover").boundingBox();
+        assert(cover.width >= Math.min(1100, width * 0.85));
+        assert(
+          await page.locator("nav a").evaluateAll((links) =>
+            links.every((link) => {
+              const label = document.createRange();
+              label.selectNodeContents(link.lastChild);
+              return label.getClientRects().length === 1;
+            }),
+          ),
+        );
+      }
       assert(
         await page.evaluate(() =>
           Array.from(document.images).every((i) => i.naturalWidth > 0),
@@ -60,7 +87,9 @@ try {
   }
   console.log(errors.slice(0, 3));
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/explore");
+  await page.goto("/");
+  await page.getByRole("link", { name: "View collection" }).click();
+  await page.waitForURL("**/explore");
   await page.waitForLoadState("networkidle");
   await button("Crafts").click();
   await page

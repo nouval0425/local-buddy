@@ -41,3 +41,6 @@
 - Uji tombol galeri melalui peristiwa filechooser dan uji mikrofon lewat MediaRecorder. Menyetel file langsung atau mengirim WAV ke API melewati bagian alur yang bisa gagal di perangkat.
 - Kamera Chrome dapat memberi frame awal 2 × 2 piksel saat readyState sudah 4. Tunggu loadeddata atau resize dan periksa ukuran aktual terhadap batas decoder sebelum mengaktifkan Capture.
 - Uji ucapan yang sama dalam kondisi utuh, pelan, terpotong, dan bercampur derau. Dua hasil pengenalan bisa sama ketika rekaman berhenti di tengah kata. Periksa juga sinyal pada akhir rekaman dan keraguan model sebelum memutar terjemahan.
+- Pemeriksaan scrollWidth saja melewatkan label navigasi yang pecah di tengah kata karena overflow-wrap. Periksa jumlah baris teks tautan desktop pada lebar peralihan dan layar lebar.
+- Saat berpindah kembali ke port bawaan, hapus override NEXT_PUBLIC_API_URL di .env.development.local. Nilai kosong mengaktifkan simulasi. Cocokkan URL status yang dipanggil browser dengan port backend yang aktif.
+- Untuk menguji onboarding, mulai tiap lebar layar dengan cookie kosong, lanjutkan ke Home lalu buka ulang dengan cookie yang sama. Hitung peristiwa animationstart dalam mode biasa dan reduced motion agar hasil uji mencakup gerakan yang tidak terlihat pada tangkapan layar statis.
